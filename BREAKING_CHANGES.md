@@ -9,6 +9,73 @@ Non-breaking additions belong in regular release notes / commit history, not her
 - One `### <short title>` heading per breaking change inside that version. Use as many sub-sections per change as you need: **What changed**, **Why**, **Migration**, **Examples**, etc.
 - Order versions from newest to oldest.
 
+## Breaking changes 0.18.0 - 0.19.0
+
+### `PhoneNumber.TryParse` strips trunk-prefix `0` consistently across all input branches
+
+**Area:** `Buildi.Primitives.Contact`
+
+**What changed**
+
+`PhoneNumber.TryParse` now strips a single leading trunk-prefix `0` from the subscriber
+portion of the number in **all** input branches, not just the local-format and
+default-calling-code branches. Concretely:
+
+- Inputs with an explicit `+` country-code prefix (e.g. `"+46 0701740633"`,
+  `"+370 0701740698"`, `"0044 020 7946 0958"`) now have the stray trunk `0` after the
+  country code stripped. Previously these passed through verbatim, producing canonical
+  forms with an extra `0` such as `"00460701740633"` and `"003700701740698"`.
+- Inputs with the `00` international prefix get the same fix.
+- All branches now strip **at most one** leading `0`, replacing the previous
+  `TrimStart('0')` (which would silently flatten any number of leading zeros and could
+  mask malformed input).
+- A new allow-list `CallingCodesWhereLeadingZeroIsSignificant` carves out countries where
+  the leading `0` is part of the subscriber number rather than a national trunk prefix.
+  Currently only Italy (`+39`) is on the list — Italian landline area codes (`02` Milan,
+  `06` Rome, `011` Turin, `081` Naples, …) start with `0` and that `0` must be preserved.
+  For these countries `TryParse` no longer strips the `0` from any branch.
+
+**Why**
+
+The four input branches (`+`-prefix, `00`-prefix, default-calling-code-match, and
+local-`0`) had inconsistent trunk-prefix handling. Same logical input expressed three
+different ways could yield three different normalized forms — including ones that were
+not valid E.164. The fix makes branch behavior consistent and adds the Italy carve-out
+that the previous greedy `TrimStart('0')` got wrong.
+
+**Migration**
+
+Most callers will not need to change anything — the new behavior is what you'd intuitively
+expect. The two cases worth knowing about:
+
+```csharp
+// Before (0.18.0)                                              // After (0.19.0)
+PhoneNumber.Parse("+46 0701740633").Digits;                     PhoneNumber.Parse("+46 0701740633").Digits;
+// "00460701740633"   (extra 0 preserved — bug)                 // "0046701740633"  (single trunk 0 stripped)
+
+PhoneNumber.Parse("+370 0701740698").Digits;                    PhoneNumber.Parse("+370 0701740698").Digits;
+// "003700701740698"  (extra 0 preserved — bug)                 // "00370701740698" (single trunk 0 stripped)
+
+PhoneNumber.Parse("+39 06 12345678").Digits;                    PhoneNumber.Parse("+39 06 12345678").Digits;
+// "00390612345678"   (correct — pre-existing behavior)         // "00390612345678" (unchanged — Italy carve-out)
+
+PhoneNumber.Parse("0612345678", "39").Digits;                   PhoneNumber.Parse("0612345678", "39").Digits;
+// "0039612345678"    (0 stripped — wrong for Italy)            // "00390612345678" (Italy carve-out keeps the 0)
+```
+
+If you have **stored canonical digits from 0.18.0 or earlier**, two categories of stored
+values are now wrong and would benefit from re-normalising the original raw input through
+0.19.0's `TryParse`:
+
+1. Inputs prefixed with `+CC` or `00CC` that contained a stray trunk `0` (e.g. user-pasted
+   `+46 0701740667`, `+370 0701740698`). Stored as `"00460701740667"` / `"003700701740698"`;
+   should be `"0046701740667"` / `"00370701740698"`.
+2. Italian inputs in local format parsed with default calling code `"39"` (e.g.
+   `"0612345678"` for Rome). Stored as `"0039612345678"` (the leading `0` was stripped);
+   should be `"00390612345678"` (the `0` is part of the area code).
+
+All other previously-stored canonical digits are unaffected.
+
 ## Breaking changes 0.17.1 - 0.18.0
 
 ### `BodyType` split overlapping aliases into dedicated canonicals
