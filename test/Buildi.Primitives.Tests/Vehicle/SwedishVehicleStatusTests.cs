@@ -252,4 +252,11 @@ public class SwedishVehicleStatusTests
         var b = SwedishVehicleStatus.Parse("AVST");
         Assert.True(a != b);
     }
+
+    [Theory]
+    [InlineData("AVSTÄLD")]
+    [InlineData("AVSTÄLLD")]
+    [InlineData("Avställd")]
+    public void Parse_AcceptsVehicleRegisterSpellings(string input) =>
+        Assert.Same(SwedishVehicleStatus.Deregistered, SwedishVehicleStatus.Parse(input));
 }

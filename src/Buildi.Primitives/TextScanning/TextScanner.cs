@@ -103,6 +103,7 @@ public sealed class TextScanner
         var soundLevels = ScanType(text, options, TextCandidateCategory.Measurement, SoundLevel.FindCandidatesInText);
         var euroEmissionClasses = ScanType(text, options, TextCandidateCategory.Vehicle, EuroEmissionClass.FindCandidatesInText);
         var swedishEcoClassifications = ScanType(text, options, TextCandidateCategory.Vehicle, SwedishEcoVehicleClassification.FindCandidatesInText);
+        var swedishEnvironmentalClasses = ScanType(text, options, TextCandidateCategory.Vehicle, SwedishEnvironmentalClass.FindCandidatesInText);
         var tireDimensions = ScanType(text, options, TextCandidateCategory.Vehicle, TireDimension.FindCandidatesInText);
         var drivingLicenseCategories = ScanType(text, options, TextCandidateCategory.Vehicle, SwedishDrivingLicenseCategory.FindCandidatesInText);
         var swishNumbers = ScanType(text, options, TextCandidateCategory.Financial, SwedishSwishNumber.FindCandidatesInText);
@@ -126,7 +127,7 @@ public sealed class TextScanner
             speeds, temperatures, dataSizes, pressures, percentages,
             electricCurrents, flowRates, luminousFluxes,
             rotationalSpeeds, soundLevels,
-            euroEmissionClasses, swedishEcoClassifications, tireDimensions,
+            euroEmissionClasses, swedishEcoClassifications, swedishEnvironmentalClasses, tireDimensions,
             colors, screenResolutions, screenSizes,
             drivingLicenseCategories, swishNumbers,
             watercraftIdentificationNumbers);

@@ -1,3 +1,4 @@
+using Buildi.Primitives.TextScanning;
 using Buildi.Primitives.Vehicle;
 
 namespace Buildi.Primitives.Tests.Vehicle;
@@ -172,5 +173,77 @@ public class WheelRimDimensionTests
     {
         var a = WheelRimDimension.Parse("18x7J");
         Assert.Equal(1, a.CompareTo(null));
+    }
+
+    [Theory]
+    [InlineData("6.5Jx16 ET51", 16, 6.5, "J", null, 51, "16x6.5J ET51", "16 x 6.5 J ET51")]
+    [InlineData("6.50J15", 15, 6.5, "J", null, null, "15x6.5J", "15 x 6.5 J")]
+    [InlineData("6.00 J 15 - 44", 15, 6, "J", null, 44, "15x6J ET44", "15 x 6 J ET44")]
+    [InlineData("6Jx15H2", 15, 6, "J", "H2", null, "15x6JH2", "15 x 6 J H2")]
+    [InlineData("11.75x22.5", 22.5, 11.75, "", null, null, "22.5x11.75", "22.5 x 11.75")]
+    [InlineData("16x6.5J ET-10", 16, 6.5, "J", null, -10, "16x6.5J ET-10", "16 x 6.5 J ET-10")]
+    [InlineData("15x6JH2 ET45", 15, 6, "J", "H2", 45, "15x6JH2 ET45", "15 x 6 J H2 ET45")]
+    public void TryParse_AcceptsOffsetHumpAndTruckRims(
+        string input, double diameter, double width, string flange, string? hump, int? offset,
+        string expectedValue, string expectedFormatted)
+    {
+        Assert.True(WheelRimDimension.TryParse(input, out var dim));
+        Assert.Equal((decimal)diameter, dim!.DiameterInches);
+        Assert.Equal((decimal)width, dim.WidthInches);
+        Assert.Equal(flange, dim.FlangeType);
+        Assert.Equal(hump, dim.HumpCode);
+        Assert.Equal(offset, dim.OffsetMm);
+        Assert.Equal(expectedValue, dim.Value);
+        Assert.Equal(expectedFormatted, dim.ToString());
+        Assert.True(WheelRimDimension.IsNormalized(expectedValue));
+    }
+
+    [Theory]
+    [InlineData("16x6.5J ET500")]
+    [InlineData("16x6.5J ET")]
+    [InlineData("6.5 16")]
+    [InlineData("18x20J ET40")]
+    [InlineData("25x8-12")]
+    [InlineData("16x6.5-44")]
+    [InlineData("16x6.5J-44")]
+    [InlineData("6.00J15-44")]
+    [InlineData("6x15 - 44")]
+    [InlineData("10x20")]
+    [InlineData("12x18")]
+    [InlineData("１６x6.5J")]
+    public void IsValid_ReturnsFalse_ForInvalidOffsetOrMissingSeparator(string input) =>
+        Assert.False(WheelRimDimension.IsValid(input));
+
+    [Theory]
+    [InlineData("11.75x22.5", "22.5x11.75")]
+    [InlineData("8.25x22.5", "22.5x8.25")]
+    [InlineData("9x22.5", "22.5x9")]
+    [InlineData("6x15", "15x6")]
+    [InlineData("6.00 J 15 - 44", "15x6J ET44")]
+    public void Normalize_SwapsOnlyWidthFirstSizes(string input, string expected) =>
+        Assert.Equal(expected, WheelRimDimension.Normalize(input));
+
+    [Fact]
+    public void FindCandidatesInText_IgnoresPlainPictureSizes() =>
+        Assert.Empty(WheelRimDimension.FindCandidatesInText("Bild 10x20 cm, ram 12x18."));
+
+    [Fact]
+    public void Equality_DiffersByOffset() =>
+        Assert.NotEqual(WheelRimDimension.Parse("16x6.5J ET51"), WheelRimDimension.Parse("16x6.5J ET45"));
+
+    [Theory]
+    [InlineData("18x7J", "** x * J")]
+    [InlineData("6.5Jx16 ET51", "** x *** J ET**")]
+    [InlineData("6Jx15H2", "** x * J H2")]
+    public void ToMaskedString_KeepsFlangeAndHumpVisible(string input, string expected) =>
+        Assert.Equal(expected, WheelRimDimension.Parse(input).ToMaskedString());
+
+    [Fact]
+    public void FindCandidatesInText_IncludesOffset()
+    {
+        var candidates = WheelRimDimension.FindCandidatesInText("Fälgar 6.5Jx16 ET51 medföljer.");
+        var candidate = Assert.Single(candidates);
+        Assert.Equal("16x6.5J ET51", candidate.Value.Value);
+        Assert.Equal(TextMatchConfidence.Medium, candidate.Confidence);
     }
 }

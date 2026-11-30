@@ -107,6 +107,7 @@ All validation and normalization in this package is performed in-memory using ru
 - [Supported types](#supported-types)
   - [Validation and formatting behavior](#validation-and-formatting-behavior)
   - [Structured validation](#structured-validation)
+  - [Values intentionally rejected](#values-intentionally-rejected)
 - [Usage](#usage)
   - [Installation](#installation)
   - [Organization](#organization)
@@ -439,18 +440,18 @@ All types share a consistent API:
 | [`SwedishVehicleRegistrationNumber`](#vehicle-registration-number) | Registreringsnummer | Swedish vehicle plate (ABC 123 / ABC 12A) with tax payment month              |
 | [`VehicleIdentificationNumber`](#vehicle-identification-number)    | Chassinummer / VIN  | 17-character ISO 3779 VIN with check digit validation and model year decoding |
 | [`EuroEmissionClass`](#euro-emission-class) | Euro-utsläppsklass | European emission standard (Euro 1–7) with Swedish miljöklass mapping, Roman numerals |
-| [`TireDimension`](#tire-dimension) | Däckdimension | Metric tire notation (e.g. 205/55R16, 315/80R22.5) with width, aspect ratio, rim diameter; supports commercial/truck formats |
+| [`TireDimension`](#tire-dimension) | Däckdimension | Tire size notation (e.g. 205/55R16, 315/80R22.5, 155R13, 11.00-28, 25x8-12) with width, aspect ratio, rim diameter and notation; supports commercial/truck, inch and flotation formats |
 | [`EngineDisplacement`](#engine-displacement) | Motorvolym | Engine displacement in cc/mL/liters, wraps `Volume` |
 | [`EnginePower`](#engine-power) | Motoreffekt | Engine power in HP/hk/kW, wraps `Power`; supports approximate prefixes (ca, ~, circa) |
 | [`OdometerReading`](#odometer-reading) | Mätarställning | Odometer reading in km/miles/mil, wraps `Length` |
 | [`SwedishDrivingLicenseCategory`](#driving-license-category) | Körkortsbehörighet | EU driving license category (AM–DE) with vehicle group, age, and metadata |
 | [`FuelType`](#fuel-type) | Drivmedel | Vehicle fuel/energy type (Petrol, Diesel, Electric, Hybrid, etc.) with Transportstyrelsen codes |
 | [`TransmissionType`](#transmission-type) | Växellåda | Transmission/gearbox type (Manual, Automatic, CVT, DCT, etc.) |
-| [`SwedishVehicleType`](#swedish-vehicle-type) | Fordonsslag | Swedish vehicle type classification with Transportstyrelsen codes (PB, LB, MC, etc.) |
+| [`SwedishVehicleType`](#swedish-vehicle-type) | Fordonsslag | Swedish vehicle type classification with Transportstyrelsen codes (PB, LB, MC, TR, MRED, etc.) |
 | [`SwedishVehicleStatus`](#swedish-vehicle-status) | Fordonsstatus | Swedish vehicle registration status (I trafik, Avställd, Avregistrerad, etc.) |
 | [`EuVehicleCategory`](#eu-vehicle-category) | Fordonskategori EU | EU vehicle category code (M1, N1G, L3e-A2, O4, etc.) per Regulation 2018/858 |
-| [`EuTypeApprovalNumber`](#eu-type-approval-number) | Typgodkännandenummer | EU whole-vehicle type-approval number (e.g. e9\*2007/46\*6364\*09) |
-| [`WheelRimDimension`](#wheel-rim-dimension) | Fälgdimension | Wheel rim size notation (e.g. 18x7J) with diameter, width, and flange type |
+| [`EuTypeApprovalNumber`](#eu-type-approval-number) | Typgodkännandenummer | Vehicle type-approval number (e.g. e9\*2007/46\*6364\*09), including small-series, legacy EEC and Swedish national (VV-) approvals |
+| [`WheelRimDimension`](#wheel-rim-dimension) | Fälgdimension | Wheel rim size notation (e.g. 18x7J, 16x6.5J ET51) with diameter, width, flange type, hump and offset |
 | [`FuelConsumption`](#fuel-consumption) | Bränsleförbrukning | Fuel consumption in l/100km, km/l, mpg, or kWh/100km with unit conversions |
 | [`EnergyConsumption`](#energy-consumption) | Elförbrukning | Electric energy consumption in kWh/100km, Wh/km, kWh/km, mi/kWh, kWh/mi |
 | [`FuelConsumptionNorm`](#fuel-consumption-norm) | Förbrukningsnorm | Regulatory test cycle (NEDC, WLTP, EPA, etc.) used to derive a fuel/energy consumption figure |
@@ -461,7 +462,8 @@ All types share a consistent API:
 | [`BoatHullMaterial`](#boat-hull-material) | Båt skrovmaterial | Boat hull material (Glasfiber/Aluminium/Stål/Trä/Plast/Kolfiber/Hypalon) |
 | [`WatercraftIdentificationNumber`](#watercraft-identification-number) | Skrovnummer (WIN/CIN/HIN) | ISO 10087 craft identification number and 12-character US HIN, validated segment by segment |
 | [`SwedishEcoVehicleClassification`](#swedish-eco-vehicle-classification) | Miljöbilsklassning | Swedish miljöbil/klimatbonusbil classification with year ranges |
-| [`BodyType`](#body-type) | Karosstyp | Vehicle body style (Sedan, Kombi, SUV, Off-road/Terrängbil, Coupé, Cabriolet, Van, Pickup, Truck/Lätt lastbil, Trailer, Motorhome, Tractor, Dumper, Tipper, …) |
+| [`SwedishEnvironmentalClass`](#swedish-environmental-class) | Miljöklass | Swedish vehicle register miljöklass (MK1–MK3, 2000, 2005, 2005PM, 2008, EEV, El, Hybrid, Elhybrid, Laddhybrid) |
+| [`BodyType`](#body-type) | Karosstyp | Vehicle body style (Sedan, Kombi, SUV, Off-road/Terrängbil, Coupé, Cabriolet, Van, Pickup, Truck/Lätt lastbil, Trailer, Motorhome, Tractor, Dumper, Tipper, Caravan, Flatbed/Flak, Closed/Täckt, Tank, Other/Övrigt, …), including Transportstyrelsen register wording such as `Stationsvagn kombivagn` and `Skåp - …` |
 | [`SuspensionType`](#suspension-type) | Fjädring | Suspension/damping technology (Coil spring, Air, Air/Air, Air/Leaf, Hydropneumatic, MacPherson, Multi-link, …) |
 | [`TrackType`](#track-type) | Bandtyp | Continuous-track material on tracked vehicles (Steel/Rubber/Polyurethane/Half-track) |
 | [`TireType`](#tire-type) | Däcktyp | Tire season/use class (Summer/Winter studded/Winter friction/All-season/All-terrain/…) |
@@ -504,7 +506,7 @@ All types share a consistent API:
 | [`ClothingGender`](#clothing-gender) | Klädkön | Clothing target gender (male, female, unisex, boys, girls) |
 | [`IpRating`](#ip-rating) | IP-klass | Ingress Protection rating |
 | [`CameraResolution`](#camera-resolution) | Kameraupplösning | Camera image-sensor resolution in megapixels (e.g. 12 MP, 108 megapixels) |
-| [`DisplayPanelType`](#display-panel-type) | Skärmpaneltyp | Display panel technology (LCD/IPS/VA/TN/OLED/AMOLED/QLED/MicroLED/Plasma/CRT/E-Ink) |
+| [`DisplayPanelType`](#display-panel-type) | Skärmpaneltyp | Display panel technology (LCD/IPS/VA/TN/OLED/AMOLED/QLED/MicroLED/Plasma/CRT/E-Ink; `LED` and `LED-LCD` map to LCD) |
 | [`ClothingSeason`](#clothing-season) | Säsong | Seasonal product classification (Spring/Summer/Autumn/Winter/All-Season) with months covered |
 | [`ClothingFit`](#clothing-fit) | Passform | Garment silhouette/fit (Slim/Regular/Loose/Oversized/Tailored) |
 | [`StorageMediaType`](#storage-media-type) | Lagringsmedia | Storage media technology (HDD/SSHD/SSD/NVMe/eMMC/UFS/Flash/Optane) with family and solid-state flag |
@@ -594,6 +596,17 @@ Console.WriteLine(valid.Issues.Count); // 0
 ```
 
 Types with `Validate()`: `SwedishBankClearingNumber`, `SwedishBankAccount`, `SwedishBankgiroNumber`, `SwedishPostgiroNumber`, `SwedishOcrReferenceNumber`, `Iban`, `Bic`, `SwedishOrganizationNumber`, `EuVatNumber`, `SwedishPersonalIdentityNumber`, `SwedishCoordinationNumber`, `SwedishVehicleRegistrationNumber`, `VehicleIdentificationNumber`, `WatercraftIdentificationNumber`, `EmailAddress`.
+
+### Values intentionally rejected
+
+Some values that appear in Swedish vehicle registers and product catalogues are deliberately not parsed, because they do not identify a single value of the type. Keep them as plain text alongside the typed field.
+
+| Type | Rejected input | Reason |
+| --- | --- | --- |
+| `Color` | `Okänd`, `Flerfärgad` | Unknown or multicoloured is not a single sRGB value (`Svart/Vit` parses as `Svart`) |
+| `Country` | `Korea` | Ambiguous between South Korea (`KR`) and North Korea (`KP`) |
+| `Count` | `flera` | Not a number |
+| `VehicleIdentificationNumber` | Chassis numbers shorter than 17 characters | Pre-1981 manufacturer formats are not ISO 3779 VINs and have no common structure |
 
 ## Usage
 
@@ -2436,6 +2449,8 @@ The VIN is exactly 17 alphanumeric characters. Characters 1–3 form the World M
 
 The model year code at position 10 follows a 30-year repeating cycle (ISO 3779 / SAE J853), using letters A–Y (excluding I, O, Q, U) and digits 1–9. The `ModelYears` property decodes this into the list of possible calendar years - most codes map to two years, for example `M` → 1991 and 2021.
 
+Only 17-character ISO 3779 VINs parse. Chassis numbers on vehicles built before 1981 are often shorter and follow manufacturer-specific formats; they are intentionally rejected, so keep them as plain text.
+
 Tests: [VehicleIdentificationNumberTests.cs](test/Buildi.Primitives.Tests/Vehicle/VehicleIdentificationNumberTests.cs)
 
 - [ISO 3779](https://www.iso.org/standard/52200.html) - Road vehicles - Vehicle identification number (VIN)
@@ -2463,7 +2478,7 @@ VehicleIdentificationNumber.Normalize("1HGBH41JXMN109186"); // "1HGBH41JXMN10918
 
 #### Euro emission class
 
-A European vehicle emission standard (*Euro-utsläppsklass*) ranging from Euro 1 through Euro 7, with the corresponding Swedish environmental class label (*miljöklass*). The type supports parsing Euro codes (`Euro 6d`), Swedish labels (`Miljöklass 2005`), the electric vehicle class (`El`), Roman numerals (`Euro VI`), and additional Swedish synonyms (`2005PM`, `EEV`, `Hybrid`). Each instance exposes the numeric level, optional sub-level suffix, introduction year, and the Swedish miljöklass mapping.
+A European vehicle emission standard (*Euro-utsläppsklass*) ranging from Euro 1 through Euro 7, with the corresponding Swedish environmental class label (*miljöklass*). The type supports parsing Euro codes (`Euro 6d`), Swedish labels (`Miljöklass 2005`), the electric vehicle class (`El`), Roman numerals (`Euro VI`), additional Swedish synonyms (`2005PM`, `EEV`, `Hybrid`), and the bare stage number used by the vehicle register's Euro field (`6` → `Euro 6`). Each instance exposes the numeric level, optional sub-level suffix, introduction year, and the Swedish miljöklass mapping.
 
 Tests: [EuroEmissionClassTests.cs](test/Buildi.Primitives.Tests/Vehicle/EuroEmissionClassTests.cs)
 
@@ -2488,7 +2503,20 @@ EuroEmissionClass.Normalize("Miljöklass 2005");      // "Euro 6"
 
 #### Tire dimension
 
-Metric tire size notation (*däckdimension*) per ISO 4000-1, e.g. `205/55R16`. Parses section width, aspect ratio, construction type (radial/diagonal/bias belt), and rim diameter, with optional load index and speed rating (e.g. `205/55R16 91H`). Also supports commercial/truck tire formats with half-inch rim diameters (e.g. `315/80R22.5`), commercial `C` suffix (e.g. `195/65R15C`), and dual load indices (e.g. `154/150M`).
+Tire size notation (*däckdimension*) per ISO 4000-1, e.g. `205/55R16`. Parses section width, aspect ratio, construction type (radial/diagonal/bias belt), and rim diameter, with optional load index and speed rating (e.g. `205/55R16 91H`, `195/65 R15 (95)T`). Also supports commercial/truck tire formats with half-inch rim diameters (e.g. `315/80R22.5`), commercial `C` suffix (e.g. `195/65R15C`), and dual load indices (e.g. `154/150M`).
+
+The notations still found in the Swedish vehicle register and on older, agricultural, ATV and motorcycle tires are accepted too, and identified by `Notation` (`TireSizeNotation`):
+
+| Notation | Examples | Width property |
+| --- | --- | --- |
+| `Metric` | `205/55R16`, `155/80Rx13`, `130/60-13` (bias-ply) | `WidthMm` |
+| `MetricWithoutAspectRatio` | `155R13`, `185R14C` | `WidthMm` (`AspectRatio` is `null`) |
+| `Inch` | `12R22.5`, `11.00-28`, `8.5-14` | `WidthInches` |
+| `Flotation` | `25x8-12`, `31x10.50R15` | `WidthInches` and `OverallDiameterInches` |
+
+A hyphen between width and rim means bias-ply construction (`Construction` is `D`), and the normalized form keeps the hyphen. Inch widths without a decimal need radial construction and a truck rim of at least 15 inches (`12R22.5`). Agricultural radial sizes wider than 400 mm or on rims above 26.5 inches parse too (`480/70R38`, `380/85R28`). Two sizes are equal when their normalized size matches, ignoring load index, speed rating and the `C` suffix.
+
+`FindCandidatesInText` finds metric sizes, `155R13` and flotation sizes with an `R` (`31x10.50R15`). Hyphenated sizes (`11.00-28`, `130/60-13`, `25x8-12`) are not scanned because they cannot be told apart from opening hours (`10.00-14.00`), prices and dates in prose; parse them from structured fields instead.
 
 Tests: [TireDimensionTests.cs](test/Buildi.Primitives.Tests/Vehicle/TireDimensionTests.cs)
 
@@ -2509,6 +2537,13 @@ if (TireDimension.TryParse("205/55R16 91H", out var tire))
 TireDimension.IsValid("205/55R16");              // true
 TireDimension.Format("205/55r16");               // "205/55 R 16"
 TireDimension.Normalize("205/55 R 16");          // "205/55R16"
+
+var tractor = TireDimension.Parse("11.00-28");
+Console.WriteLine(tractor.Notation);             // Inch
+Console.WriteLine(tractor.WidthInches);          // 11.00
+Console.WriteLine(tractor.WidthMm);              // (null)
+TireDimension.Normalize("12R22,5");              // "12R22.5"
+TireDimension.Normalize("25X8-12");              // "25x8-12"
 ```
 
 #### Engine displacement
@@ -2629,7 +2664,7 @@ FuelType.Normalize("gasol");               // "LPG"
 
 #### Transmission type
 
-A vehicle transmission or gearbox type (*växellåda*) with 7 predefined types: Manual, Automatic, CVT, Dual clutch, Sequential, Semi-automatic, and AMT. Parsing accepts over 50 aliases including brand-specific names (DSG, PDK, Tiptronic, Steptronic, S tronic, Multitronic), Swedish equivalents (Automat, Manuell), and common abbreviations (A/T, M/T).
+A vehicle transmission or gearbox type (*växellåda*) with 7 predefined types: Manual, Automatic, CVT, Dual clutch, Sequential, Semi-automatic, and AMT. Parsing accepts over 50 aliases including brand-specific names (DSG, PDK, Tiptronic, Steptronic, S tronic, Multitronic), Swedish equivalents (Automat, Manuell), the vehicle register's auxiliary-gearbox forms (`Manuell/tillsats`, `Automat/tillsats`), and common abbreviations (A/T, M/T).
 
 Tests: [TransmissionTypeTests.cs](test/Buildi.Primitives.Tests/Vehicle/TransmissionTypeTests.cs)
 
@@ -2648,7 +2683,7 @@ TransmissionType.Normalize("stick");         // "Manual"
 
 #### Drivetrain type
 
-Drivetrain layout (*drivning*) of a road vehicle: `AWD` (all-wheel drive, *fyrhjulsdrift*), `FWD` (front-wheel drive, *framhjulsdrift*), or `RWD` (rear-wheel drive, *bakhjulsdrift*). Each entry exposes the canonical short code, English/Swedish display names, and `DrivenAxleCount` (1 or 2). Recognises Swedish forms (*fyrhjulsdriven*, *framhjulsdrift*, *bakhjulsdrift*), part-time off-road notation (`4WD`, `4x4`), and common manufacturer marketing names (`4Motion`, `4Matic`, `quattro`, `xDrive`) — all of which are accepted as aliases for `AWD`.
+Drivetrain layout (*drivning*) of a road vehicle: `AWD` (all-wheel drive, *fyrhjulsdrift*), `FWD` (front-wheel drive, *framhjulsdrift*), or `RWD` (rear-wheel drive, *bakhjulsdrift*). Each entry exposes the canonical short code, English/Swedish display names, and `DrivenAxleCount` (1 or 2). Recognises Swedish forms (*fyrhjulsdriven*, *framhjulsdrift*, *bakhjulsdrift*), part-time off-road notation (`4WD`, `4x4`), common manufacturer marketing names (`4Motion`, `4Matic`, `quattro`, `xDrive`) and the vehicle register's `Flerhjulsdrift` — all of which are accepted as aliases for `AWD`.
 
 Tests: [DrivetrainTypeTests.cs](test/Buildi.Primitives.Tests/Vehicle/DrivetrainTypeTests.cs)
 
@@ -2672,7 +2707,7 @@ DrivetrainType.Normalize("Bakhjulsdrift");    // "RWD"
 
 #### Swedish vehicle type
 
-Swedish vehicle type classification (*fordonsslag*) as used by Transportstyrelsen. The type covers 17 vehicle types from passenger cars (PB) and trucks (LB) to snowmobiles (SNSK) and A-tractors (AT). Parsing accepts Transportstyrelsen codes, Swedish names, English names, and common synonyms.
+Swedish vehicle type classification (*fordonsslag*) as used by Transportstyrelsen. The type covers 19 vehicle types from passenger cars (PB) and trucks (LB) to snowmobiles (TM), A-tractors (AT), tractors (TR) and motorised implements (MRED). Parsing accepts Transportstyrelsen codes, the vehicle register's long codes (`MOPED`, `TGHJUL`, `TGSK`, `TGSNÖ`, `TGV`), Swedish names, English names, and common synonyms.
 
 Tests: [SwedishVehicleTypeTests.cs](test/Buildi.Primitives.Tests/Vehicle/SwedishVehicleTypeTests.cs)
 
@@ -2693,7 +2728,7 @@ SwedishVehicleType.Normalize("lastbil");    // "LB"
 
 #### Swedish vehicle status
 
-Swedish vehicle registration status (*fordonsstatus*) from Transportstyrelsen. The type covers 7 statuses: In service, Deregistered, Unregistered, Stolen, Exported, Scrapped, and Reported stolen. Parsing handles aliases with and without diacritics, spaces, and underscores.
+Swedish vehicle registration status (*fordonsstatus*) from Transportstyrelsen. The type covers 7 statuses: In service, Deregistered, Unregistered, Stolen, Exported, Scrapped, and Reported stolen. Parsing handles aliases with and without diacritics, spaces, and underscores, plus register spellings such as `AVSTÄLD`.
 
 Tests: [SwedishVehicleStatusTests.cs](test/Buildi.Primitives.Tests/Vehicle/SwedishVehicleStatusTests.cs)
 
@@ -2738,7 +2773,16 @@ EuVehicleCategory.Normalize(" m1 ");             // "M1"
 
 #### EU type approval number
 
-EU whole-vehicle type-approval number (*typgodkännandenummer*), e.g. `e9*2007/46*6364*09`. The format consists of an E-mark country code, a directive/regulation reference, a type number, and an extension number separated by asterisks. The type identifies the approval country by E-mark code (1=Germany, 2=France, 3=Italy, 5=Sweden, 9=Spain, etc.).
+Vehicle type-approval number (*typgodkännandenummer*), e.g. the EU whole-vehicle approval `e9*2007/46*6364*09`. The format consists of an E-mark country code, a directive/regulation reference, a type number, and an extension number separated by asterisks. The type identifies the approval country by E-mark code (1=Germany, 2=France, 3=Italy, 5=Sweden, 9=Spain, etc.).
+
+Older and national formats that are still on many registered vehicles parse too, identified by `Scheme` (`TypeApprovalScheme`):
+
+| Scheme | Example | Notes |
+| --- | --- | --- |
+| `EuWholeVehicle` | `e9*2007/46*6364*09` | |
+| `EuSmallSeries` | `e5*NKS*1234*00`, `e2*KS07/46*0001*00` | EU (`KS`) and national (`NKS`) small series |
+| `EecLegacy` | `e1-74/150-1234` | Pre-2000 EEC directive approval; `Extension` is `null` |
+| `SwedishNational` | `VV-LB-1234-56` | Issued by Vägverket; country code 5, `Directive` is `null`, category in `NationalVehicleCategory` |
 
 Tests: [EuTypeApprovalNumberTests.cs](test/Buildi.Primitives.Tests/Vehicle/EuTypeApprovalNumberTests.cs)
 
@@ -2757,11 +2801,13 @@ if (EuTypeApprovalNumber.TryParse("e9*2007/46*6364*09", out var approval))
 
 EuTypeApprovalNumber.IsValid("e5*2018/858*1234*01");   // true (Sweden, e5)
 EuTypeApprovalNumber.Normalize("E9*2007/46*6364*09");  // "e9*2007/46*6364*09"
+EuTypeApprovalNumber.Normalize("E1-74/150-1234");      // "e1-74/150-1234"
+EuTypeApprovalNumber.Parse("VV-LB-1234-56").Scheme;    // SwedishNational
 ```
 
 #### Wheel rim dimension
 
-Wheel rim/wheel size notation (*fälgdimension*), e.g. `18x7J`. Parses rim diameter in inches, width in inches, and optional flange type (J, JJ, JK, B, K, etc.). Accepts both standard format (`18x7J`) and reversed format (`7Jx18`), with optional spaces and decimal values.
+Wheel rim/wheel size notation (*fälgdimension*), e.g. `18x7J`. Parses rim diameter in inches, width in inches, and optional flange type (J, JJ, JK, B, K, etc.). Accepts both standard format (`18x7J`) and reversed format (`7Jx18`, `6.50J15`), with optional spaces and decimal values. Also exposes an optional hump code (`HumpCode`, e.g. `6Jx15H2`) and offset (`OffsetMm`, written `ET51` or, as in the Swedish vehicle register, a trailing ` - 44` after a width-first size with a flange letter: `6.00 J 15 - 44`). Truck rims without a flange letter parse in either order (`22.5x11.75`, `11.75x22.5`); a plain `AxB` that is not a valid diameter-first size is only read width-first when the width has decimals or the diameter is 17.5, 19.5, 22.5 or 24.5, so picture sizes such as `10x20` are rejected.
 
 Tests: [WheelRimDimensionTests.cs](test/Buildi.Primitives.Tests/Vehicle/WheelRimDimensionTests.cs)
 
@@ -2780,6 +2826,8 @@ WheelRimDimension.IsValid("18x7J");           // true
 WheelRimDimension.IsValid("7Jx16");           // true (reversed format)
 WheelRimDimension.Format("18x7J");            // "18 x 7 J"
 WheelRimDimension.Normalize("18 x 7 j");      // "18x7J"
+WheelRimDimension.Normalize("6.5Jx16 ET51");  // "16x6.5J ET51"
+WheelRimDimension.Normalize("6.00 J 15 - 44"); // "15x6J ET44"
 ```
 
 #### Fuel consumption
@@ -2827,7 +2875,7 @@ FuelConsumptionNorm.Normalize("wltp");        // "WLTP"
 
 #### Emission rate
 
-Vehicle emission rate (*utsläpp per körd sträcka*), stored internally as grams per kilometer. Supports g/km, mg/km, and g/mi (US miles) with automatic conversions. Used for reporting CO₂, NOₓ, PM, and other emission measurements.
+Vehicle emission rate (*utsläpp per körd sträcka*), stored internally as grams per kilometer. Supports g/km, mg/km, and g/mi (US miles) with automatic conversions. Used for reporting CO₂, NOₓ, PM, and other emission measurements. Zero is valid (`0 g/km` for electric vehicles); negative values are rejected.
 
 Tests: [EmissionRateTests.cs](test/Buildi.Primitives.Tests/Vehicle/EmissionRateTests.cs)
 
@@ -2964,7 +3012,7 @@ WatercraftIdentificationNumber.Validate("NL-HXAB7A3QG506").Issues[0].Reason; // 
 
 #### Swedish eco-vehicle classification
 
-Swedish miljöbilsklassning used by Transportstyrelsen and the Swedish tax framework: `Miljöbil 2007`, `Miljöbil 2013`, `Supermiljöbil`, `Klimatbonusbil`, `Bonusbil`, `Elbil`. This is a Swedish-specific classification distinct from the EU `EuroEmissionClass`. Each entry carries the year range during which it applied.
+Swedish miljöbilsklassning used by Transportstyrelsen and the Swedish tax framework: `Miljöbil 2007`, `Miljöbil 2013`, `Supermiljöbil`, `Klimatbonusbil`, `Bonusbil`, `Elbil`. This is a Swedish-specific classification distinct from the EU `EuroEmissionClass`. Each entry carries the year range during which it applied. The bare year in the vehicle register's miljöbil field (`2013`, `2007`) parses as the matching miljöbil definition.
 
 Tests: [SwedishEcoVehicleClassificationTests.cs](test/Buildi.Primitives.Tests/Vehicle/SwedishEcoVehicleClassificationTests.cs)
 
@@ -2982,6 +3030,30 @@ if (SwedishEcoVehicleClassification.TryParse("Miljöbil 2013", out var c))
 SwedishEcoVehicleClassification.IsValid("Klimatbonusbil"); // true
 SwedishEcoVehicleClassification.IsValid("BEV");            // true (→ Elbil)
 SwedishEcoVehicleClassification.Normalize("MB2013");       // "Miljöbil 2013"
+```
+
+#### Swedish environmental class
+
+Swedish vehicle environmental class (*miljöklass*) as recorded in the vehicle register: `MK1`, `MK2`, `MK3`, `1E`, `1H`, `2000`, `2005`, `2005PM`, `2008`, `EEV`, `El`, `Hybrid`, `Elhybrid` and `Laddhybrid`. It sits next to `EuroEmissionClass` and `SwedishEcoVehicleClassification` in the register but is neither: it is the Swedish exhaust classification under the repealed law (2001:1080) and the earlier miljöklass 1–3 system, complemented by the electric and hybrid classes. `Normalize` returns the register code; `Format` and `ToString` return the display name in the current UI culture. Values sort in register order (older classes first, electrified classes last). A miljöklass does not map to a single Euro stage, so keep it next to `EuroEmissionClass` rather than converting between them. `FindCandidatesInText` finds values written with the `Miljöklass` label (`miljöklass 2005 PM`, `Miljöklass El`); bare codes such as `2005` are not scanned because they look like years.
+
+Tests: [SwedishEnvironmentalClassTests.cs](test/Buildi.Primitives.Tests/Vehicle/SwedishEnvironmentalClassTests.cs)
+
+- [Transportstyrelsen — Avgaser](https://www.transportstyrelsen.se/sv/vagtrafik/miljo/luftkvaliet-i-tatorter/avgaser/) — miljöklasser och utsläppsklasser
+- [TSFS 2009:59](https://www.transportstyrelsen.se/TSFS/TSFS%202009_59k.pdf) — fordonsuppgifter i vägtrafikregistret
+- [Transportstyrelsen — Filbeskrivning, standardiserade informationspaket](https://www.transportstyrelsen.se/globalassets/global/vag/fordon/for-fordonsbranschen/filbeskrivning---standardiserade-informationspaket.pdf) — kodförklaring för miljöklass (1E, 1H, 2000, 2005, 2005PM, 2008, EEV, EL, HYBRID, MK1–MK3)
+
+```csharp
+if (SwedishEnvironmentalClass.TryParse("2005 PM", out var mk))
+{
+    Console.WriteLine(mk!.Value);              // "2005PM"
+    Console.WriteLine(mk.LocalizedName);       // "Miljöklass 2005PM"
+    Console.WriteLine(mk.EnglishName);         // "Environmental class 2005 PM"
+    Console.WriteLine(mk.IsElectrified);       // false
+}
+
+SwedishEnvironmentalClass.IsValid("MK1");             // true
+SwedishEnvironmentalClass.Normalize("Miljöklass 2000"); // "2000"
+SwedishEnvironmentalClass.Normalize("PHEV");          // "Laddhybrid"
 ```
 
 ---
@@ -3159,7 +3231,7 @@ GoogleProductCategory.Normalize("  Electronics > Computers  ");      // "Electro
 
 #### Color
 
-An sRGB color (*färg*) parsed from CSS hex codes (`#RGB`, `#RRGGBB`), `rgb()`, `hsl()` functions, or named CSS/Swedish color names, optionally with a shade modifier (`ljus`/`light`, `mörk`/`dark`, `blek`/`pale`, or the feed abbreviations `L`/`M`, e.g. `mörkgrå`, `LGRÅ`). Each parsed color exposes R/G/B channels, HSL values, and English/Swedish names when the RGB exactly matches a named color or one of its shades, so a stored hex value formats back to the same name (`#4D4D4D` → `mörkgrå` / `dark grey`). When a shade has the same RGB as a base color, the base name wins (`#FFFFFF` is `vit`, not `ljusvit`). Grey resolves to the spelling `grey`, unless `gray` is given as input.
+An sRGB color (*färg*) parsed from CSS hex codes (`#RGB`, `#RRGGBB`), `rgb()`, `hsl()` functions, or named CSS/Swedish color names, optionally with a shade modifier (`ljus`/`light`, `mörk`/`dark`, `blek`/`pale`, or the feed abbreviations `L`/`M`, e.g. `mörkgrå`, `LGRÅ`). Each parsed color exposes R/G/B channels, HSL values, and English/Swedish names when the RGB exactly matches a named color or one of its shades, so a stored hex value formats back to the same name (`#4D4D4D` → `mörkgrå` / `dark grey`). When a shade has the same RGB as a base color, the base name wins (`#FFFFFF` is `vit`, not `ljusvit`). Grey resolves to the spelling `grey`, unless `gray` is given as input. A colour combination such as `Svart/Vit` or `Svart och vit` parses as its first colour when every part is a known colour. `Flerfärgad` and `Okänd` are rejected because a `Color` is a single sRGB value.
 
 Tests: [ColorTests.cs](test/Buildi.Primitives.Tests/Product/ColorTests.cs)
 
@@ -3221,7 +3293,7 @@ ChildClothingSize.Normalize("104");           // "EU 104"
 
 #### Clothing size
 
-Generic clothing size (*klädstorlek*) that auto-detects whether the input is an adult or child size. Supports explicit `adult`/`vuxen` or `child`/`barn` prefixes to force the category.
+Generic clothing size (*klädstorlek*) that auto-detects whether the input is an adult or child size. Supports explicit `adult`/`vuxen` or `child`/`barn` prefixes to force the category. Dual catalogue sizes such as `XS/S` or `M / L` parse as the first size; child height ranges such as `120/130` keep their existing meaning.
 
 Tests: [ClothingSizeTests.cs](test/Buildi.Primitives.Tests/Product/ClothingSizeTests.cs)
 
@@ -3312,7 +3384,7 @@ ScreenSize.Normalize("15.6 inches");         // "15.6 in"
 
 #### Screen resolution
 
-Pixel dimensions of a display or video mode (*skärmupplösning*), supporting both `WxH` notation (e.g. `1920x1080`) and marketing names (e.g. `Full HD`, `4K`). Exposes width, height, aspect ratio, total pixels, and known marketing name when applicable.
+Pixel dimensions of a display or video mode (*skärmupplösning*), supporting both `WxH` notation (e.g. `1920x1080`) and marketing names (e.g. `Full HD`, `4K`, `WQXGA+`). Exposes width, height, aspect ratio, total pixels, and known marketing name when applicable.
 
 Tests: [ScreenResolutionTests.cs](test/Buildi.Primitives.Tests/Product/ScreenResolutionTests.cs)
 
@@ -3358,7 +3430,7 @@ AspectRatio.Normalize("16x9");        // "16:9"
 
 #### Energy efficiency class
 
-EU energy efficiency class (*energimärkning*) for appliance labels, supporting both the pre-2021 A+++ scale and the rescaled A–G (2021) scheme. Each value has a numeric rank for ordering (lower is better).
+EU energy efficiency class (*energimärkning*) for appliance labels, supporting both the pre-2021 A+++ scale and the rescaled A–G (2021) scheme. Each value has a numeric rank for ordering (lower is better). Catalogue prefixes select the scale explicitly: `NEW: B` is the rescaled B, `OLD: A++` the pre-2021 A++. A bare letter stays on the pre-2021 scale. `Normalize` and `ToNormalizedString()` keep the prefix for rescaled values (`NEW:B`) so the scale survives a round-trip, while `Format`, `ToString()` and `Label` return the letter as printed (`B`). Equality and ordering take the scale into account.
 
 Tests: [EuEnergyEfficiencyClassTests.cs](test/Buildi.Primitives.Tests/Product/EuEnergyEfficiencyClassTests.cs)
 
@@ -3401,7 +3473,7 @@ OperatingSystemName.Normalize("mac os");         // "macOS"
 
 #### Operating system version
 
-An operating system version string with structured major, minor, patch, and build components. Supports versions like `11`, `14.5`, `10.15.7`, and `22.04`. Preserves the original format (e.g. leading zeros in `22.04` are retained). Implements `IComparable<T>` for version ordering.
+An operating system version string with structured major, minor, patch, and build components. Supports versions like `11`, `14.5`, `10.15.7`, and `22.04`. Preserves the original format (e.g. leading zeros in `22.04` are retained). Implements `IComparable<T>` for version ordering. A leading codename (`Tahoe 26.3.1`, `Big Sur 11.7`, `BigSur 11.7`) and a trailing edition of one or two words (`11 Pro`, `11 Home`, `10 Enterprise LTSC`) are accepted and exposed as `Codename` and `Edition`; `Value` stays the version number. A codename must match the version (`Tahoe 10.3` is rejected).
 
 Tests: [OperatingSystemVersionTests.cs](test/Buildi.Primitives.Tests/Product/OperatingSystemVersionTests.cs)
 
@@ -3547,7 +3619,7 @@ BatteryChemistry.Normalize("Bly");         // "Pb-Acid"
 
 #### Refrigerant
 
-Refrigerant (*köldmedium*) per ASHRAE Standard 34 — the closed list of fluids used in HVAC, heat-pump, and cooling systems: `R134a`, `R290`, `R404A`, `R452A`, `R513A`, `R744` (CO₂), `R1234yf`, etc. Each entry exposes its family (HFC/HFO/HC/Natural/CFC/HCFC), GWP over 100 years, ASHRAE safety class, and whether it is restricted under the EU F-gas regulation. Includes text-scanning support for extracting refrigerant codes from unstructured product copy.
+Refrigerant (*köldmedium*) per ASHRAE Standard 34 — the closed list of fluids used in HVAC, heat-pump, and cooling systems: `R134a`, `R290`, `R404A`, `R452A`, `R513A`, `R744` (CO₂), `R1234yf`, etc. Each entry exposes its family (HFC/HFO/HC/Natural/CFC/HCFC), GWP over 100 years, ASHRAE safety class, and whether it is restricted under the EU F-gas regulation. Includes text-scanning support for extracting refrigerant codes from unstructured product copy. A trailing charge in parentheses, as printed on rating plates (`R134a (0,5 kg)`), is ignored, and `R404` is accepted for `R404A`.
 
 Tests: [RefrigerantTests.cs](test/Buildi.Primitives.Tests/Product/RefrigerantTests.cs)
 
@@ -3571,7 +3643,7 @@ Refrigerant.Normalize("r 290");       // "R-290"
 
 #### Electrical phase
 
-Electrical phase configuration (*fas*), representing single-phase (*enfas*), two-phase (*tvåfas*), or three-phase (*trefas*) power supply. Parsing accepts over 30 aliases including Swedish forms (`enfas`, `trefas`), shorthand (`1P`, `3P`), symbolic notation (`1~`, `3~`), and voltage-prefixed inputs (`230V 1-fas`, `400V 3-fas`). Each instance exposes the phase count.
+Electrical phase configuration (*fas*), representing single-phase (*enfas*), two-phase (*tvåfas*), or three-phase (*trefas*) power supply. Parsing accepts over 30 aliases including Swedish forms (`enfas`, `trefas`), shorthand (`1P`, `3P`), symbolic notation (`1~`, `3~`), voltage-prefixed inputs (`230V 1-fas`, `400V 3-fas`), and the neutral-conductor notation (`1N`, `1+N`, `3N`, `3+N`, `3N~`). Each instance exposes the phase count.
 
 Tests: [ElectricalPhaseTests.cs](test/Buildi.Primitives.Tests/Product/ElectricalPhaseTests.cs)
 
@@ -4352,7 +4424,7 @@ LuminousFlux.Normalize("2.5 klm");    // "2500 lm"
 
 #### Count
 
-A non-negative integer count of items (*antal*), used for fields like number of keys (*antal nycklar*), number of seats (*antal säten*), number of doors (*antal dörrar*), number of owners, number of units, etc. Accepts a bare integer, the Swedish piece abbreviation `st`/`stycken`, the Norwegian/Danish `stk`, or English equivalents (`pcs`, `pc`, `pieces`, `ea`, `x`). Tolerates thousand separators (`1 345`, `1.345`, `1,345`) but rejects decimal-looking inputs because counts are integers.
+A non-negative integer count of items (*antal*), used for fields like number of keys (*antal nycklar*), number of seats (*antal säten*), number of doors (*antal dörrar*), number of owners, number of units, etc. Accepts a bare integer, the Swedish piece abbreviation `st`/`stycken`, the Norwegian/Danish `stk`, or English equivalents (`pcs`, `pc`, `pieces`, `ea`, `x`). Tolerates thousand separators (`1 345`, `1.345`, `1,345`) but rejects decimal-looking inputs because counts are integers. The register's seat notation `4 + förare` (or `4 + driver`) parses as the passenger count `4`; vague amounts such as `flera` are rejected.
 
 Tests: [CountTests.cs](test/Buildi.Primitives.Tests/Measurement/CountTests.cs)
 

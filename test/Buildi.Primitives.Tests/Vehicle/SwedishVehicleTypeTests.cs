@@ -8,7 +8,7 @@ public class SwedishVehicleTypeTests
     [Fact]
     public void All_ContainsExpectedCount()
     {
-        Assert.Equal(17, SwedishVehicleType.All.Count);
+        Assert.Equal(19, SwedishVehicleType.All.Count);
     }
 
     [Theory]
@@ -29,6 +29,8 @@ public class SwedishVehicleTypeTests
     [InlineData("EP", "EP", "Power vehicle cl. I", "Motorredskap klass I")]
     [InlineData("MRK2", "MRK2", "Power vehicle cl. II", "Motorredskap klass II")]
     [InlineData("LL", "LL", "Light truck", "Lätt lastbil")]
+    [InlineData("TR", "TR", "Tractor", "Traktor")]
+    [InlineData("MRED", "MRED", "Power vehicle", "Motorredskap")]
     public void StaticInstances_HaveExpectedProperties(
         string code, string expectedValue, string expectedEnglish, string expectedSwedish)
     {
@@ -148,6 +150,15 @@ public class SwedishVehicleTypeTests
     [InlineData("Fyrhjuling", "TH")]
     [InlineData("Snöskoter", "TM")]
     [InlineData("Skåpbil", "LL")]
+    [InlineData("TR", "TR")]
+    [InlineData("Traktor", "TR")]
+    [InlineData("MOPED", "MR")]
+    [InlineData("MRED", "MRED")]
+    [InlineData("Motorredskap", "MRED")]
+    [InlineData("TGHJUL", "TH")]
+    [InlineData("TGSK", "TM")]
+    [InlineData("TGSNÖ", "TM")]
+    [InlineData("TGV", "TK")]
     [InlineData("  PB  ", "PB")]
     public void TryParse_ReturnsExpectedCode(string input, string expectedCode)
     {

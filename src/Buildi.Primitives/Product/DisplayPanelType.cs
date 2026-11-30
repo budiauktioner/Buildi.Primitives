@@ -152,6 +152,9 @@ public sealed class DisplayPanelType : IEquatable<DisplayPanelType>, IComparable
 
         AddKey(d, Lcd, "Liquid crystal display");
         AddKey(d, Lcd, "Flytande kristall");
+        AddKey(d, Lcd, "LED");
+        AddKey(d, Lcd, "LED-LCD");
+        AddKey(d, Lcd, "LED LCD");
         AddKey(d, Tn, "Twisted Nematic");
         AddKey(d, Ips, "In-Plane Switching");
         AddKey(d, Ips, "In Plane Switching");

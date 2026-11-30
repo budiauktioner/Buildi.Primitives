@@ -229,4 +229,19 @@ public class EuroEmissionClassTests
         Assert.NotNull(e);
         Assert.Equal(expectedEuroClass, e.EuroClass);
     }
+
+    [Theory]
+    [InlineData("6", "Euro 6")]
+    [InlineData("5", "Euro 5")]
+    [InlineData("1", "Euro 1")]
+    [InlineData(" 7 ", "Euro 7")]
+    public void Normalize_AcceptsBareStageNumber(string input, string expected) =>
+        Assert.Equal(expected, EuroEmissionClass.Normalize(input));
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("8")]
+    [InlineData("66")]
+    public void IsValid_ReturnsFalse_ForOutOfRangeBareNumber(string input) =>
+        Assert.False(EuroEmissionClass.IsValid(input));
 }

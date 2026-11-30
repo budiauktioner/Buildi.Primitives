@@ -207,4 +207,16 @@ public class ScreenResolutionTests
         var a = ScreenResolution.Parse("1920x1080");
         Assert.Equal(1, a.CompareTo(null));
     }
+
+    [Fact]
+    public void TryParse_AcceptsWqxgaPlus()
+    {
+        Assert.True(ScreenResolution.TryParse("WQXGA+", out var r));
+        Assert.Equal(3200, r!.Width);
+        Assert.Equal(1800, r.Height);
+    }
+
+    [Fact]
+    public void IsValid_ReturnsFalse_ForAmbiguousQhdPlus() =>
+        Assert.False(ScreenResolution.IsValid("QHD+"));
 }

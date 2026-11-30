@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Buildi.Primitives;
 
 namespace Buildi.Primitives.Product;
@@ -10,10 +11,16 @@ namespace Buildi.Primitives.Product;
 /// <list type="bullet">
 /// <item><description><see href="https://energy.ec.europa.eu/topics/energy-efficiency/energy-label-and-ecodesign/energy-label_en">European Commission — EU energy labels</see></description></item>
 /// </list>
+/// <para>A bare label is read on the pre-2021 scale. An <c>OLD:</c> or <c>NEW:</c> prefix, as used in
+/// catalogue exports (e.g. <c>OLD:A+</c>, <c>NEW:B</c>), selects the scale explicitly.</para>
 /// </remarks>
 public sealed class EuEnergyEfficiencyClass : IComparable<EuEnergyEfficiencyClass>, IEquatable<EuEnergyEfficiencyClass>
 {
     public static PrimitiveTypeInfo TypeInfo { get; } = new("Energy Efficiency Class", "Energimärkning", "🏷️", ["https://energy.ec.europa.eu/topics/energy-efficiency/energy-label-and-ecodesign/energy-label_en"]);
+
+    private static readonly Regex ScalePrefixPattern = new(
+        @"^(?<scale>old|new)\s*[:\-]?\s*(?<label>.+)$",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private EuEnergyEfficiencyClass(string label, EnergyScale scale, int numericRank)
     {
@@ -66,9 +73,33 @@ public sealed class EuEnergyEfficiencyClass : IComparable<EuEnergyEfficiencyClas
         if (string.IsNullOrWhiteSpace(input)) return false;
 
         var t = InputSanitization.SanitizeInput(input!).Trim();
+        var newScale = false;
+        var prefixed = ScalePrefixPattern.Match(t);
+        if (prefixed.Success)
+        {
+            newScale = prefixed.Groups["scale"].Value.Equals("new", StringComparison.OrdinalIgnoreCase);
+            t = prefixed.Groups["label"].Value.Trim();
+        }
+
         if (t.Length is < 1 or > 4) return false;
 
         var u = t.ToUpperInvariant();
+        if (newScale)
+        {
+            result = u switch
+            {
+                "A" => NewA,
+                "B" => NewB,
+                "C" => NewC,
+                "D" => NewD,
+                "E" => NewE,
+                "F" => NewF,
+                "G" => NewG,
+                _ => null,
+            };
+            return result is not null;
+        }
+
         switch (u)
         {
             case "A+++":
@@ -123,10 +154,13 @@ public sealed class EuEnergyEfficiencyClass : IComparable<EuEnergyEfficiencyClas
         return fallbackToTrimmedInputWhenInvalid && !string.IsNullOrWhiteSpace(input) ? input.Trim() : null;
     }
 
-    /// <summary>Returns the canonical label (same as <see cref="Format"/> without fallback). Returns <see langword="null"/> when invalid.</summary>
+    /// <summary>
+    /// Returns the canonical label, e.g. <c>A+++</c> or <c>B</c> on the pre-2021 scale and <c>NEW:B</c> on the
+    /// rescaled 2021 scale, so the scale survives a round-trip. Returns <see langword="null"/> when invalid.
+    /// </summary>
     public static string? Normalize(string? input, bool fallbackToTrimmedInputWhenInvalid = false)
     {
-        if (TryParse(input, out var r) && r is not null) return r.Label;
+        if (TryParse(input, out var r) && r is not null) return r.ToNormalizedString();
         if (!fallbackToTrimmedInputWhenInvalid || string.IsNullOrWhiteSpace(input)) return null;
         var trimmed = input!.Trim();
         return trimmed.Length > 0 ? trimmed : null;
@@ -136,38 +170,39 @@ public sealed class EuEnergyEfficiencyClass : IComparable<EuEnergyEfficiencyClas
     public static bool IsNormalized(string? input) =>
         input is not null && Normalize(input) == input;
 
-    /// <summary>Returns <see cref="Label"/>, e.g. <c>A+++</c>.</summary>
-    public string ToNormalizedString() => Label;
+    /// <summary>Returns the canonical label, e.g. <c>A+++</c>, or <c>NEW:B</c> for the rescaled 2021 scale.</summary>
+    public string ToNormalizedString() => Scale == EnergyScale.New ? $"NEW:{Label}" : Label;
 
-    /// <summary>Returns <see cref="Label"/>, e.g. <c>B</c>.</summary>
+    /// <summary>Returns <see cref="Label"/> as printed on the label, e.g. <c>B</c>.</summary>
     public override string ToString() => Label;
 
-    public int CompareTo(EuEnergyEfficiencyClass? other) =>
-        other is null ? 1 : NumericRank.CompareTo(other.NumericRank);
+    /// <summary>Orders by scale (pre-2021 before rescaled), then by rank where lower is better.</summary>
+    public int CompareTo(EuEnergyEfficiencyClass? other)
+    {
+        if (other is null) return 1;
+        var c = Scale.CompareTo(other.Scale);
+        return c != 0 ? c : NumericRank.CompareTo(other.NumericRank);
+    }
 
     public bool Equals(EuEnergyEfficiencyClass? other) =>
-        other is not null && NumericRank == other.NumericRank;
+        other is not null && Scale == other.Scale && NumericRank == other.NumericRank;
 
     public override bool Equals(object? obj) => obj is EuEnergyEfficiencyClass other && Equals(other);
 
-    public override int GetHashCode() => NumericRank;
+    public override int GetHashCode() => HashCode.Combine(Scale, NumericRank);
 
     public static bool operator ==(EuEnergyEfficiencyClass? a, EuEnergyEfficiencyClass? b) =>
-        a is null ? b is null : b is not null && a.NumericRank == b.NumericRank;
+        a is null ? b is null : a.Equals(b);
 
     public static bool operator !=(EuEnergyEfficiencyClass? a, EuEnergyEfficiencyClass? b) => !(a == b);
 
-    public static bool operator <(EuEnergyEfficiencyClass a, EuEnergyEfficiencyClass b) =>
-        a.NumericRank < b.NumericRank;
+    public static bool operator <(EuEnergyEfficiencyClass a, EuEnergyEfficiencyClass b) => a.CompareTo(b) < 0;
 
-    public static bool operator >(EuEnergyEfficiencyClass a, EuEnergyEfficiencyClass b) =>
-        a.NumericRank > b.NumericRank;
+    public static bool operator >(EuEnergyEfficiencyClass a, EuEnergyEfficiencyClass b) => a.CompareTo(b) > 0;
 
-    public static bool operator <=(EuEnergyEfficiencyClass a, EuEnergyEfficiencyClass b) =>
-        a.NumericRank <= b.NumericRank;
+    public static bool operator <=(EuEnergyEfficiencyClass a, EuEnergyEfficiencyClass b) => a.CompareTo(b) <= 0;
 
-    public static bool operator >=(EuEnergyEfficiencyClass a, EuEnergyEfficiencyClass b) =>
-        a.NumericRank >= b.NumericRank;
+    public static bool operator >=(EuEnergyEfficiencyClass a, EuEnergyEfficiencyClass b) => a.CompareTo(b) >= 0;
 }
 
 /// <summary>Which EU label scale a value belongs to.</summary>

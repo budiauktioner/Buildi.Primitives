@@ -7,7 +7,7 @@ namespace Buildi.Primitives.Vehicle;
 /// A passenger or commercial vehicle body type (<c>karosstyp</c>),
 /// e.g. <c>Sedan</c>, <c>Hatchback</c>, <c>Stationwagon</c>, <c>SUV</c>, <c>Pickup</c>,
 /// <c>Truck</c>, <c>LightTruck</c>, <c>Trailer</c>, <c>Motorhome</c>, <c>Tractor</c>,
-/// <c>Dumper</c>, <c>Tipper</c>, <c>OffRoad</c>.
+/// <c>Dumper</c>, <c>Tipper</c>, <c>OffRoad</c>, <c>Flatbed</c>, <c>Caravan</c>.
 /// </summary>
 /// <remarks>
 /// <para>Captures the body styles in common use on the Swedish car market and on Swedish
@@ -15,6 +15,10 @@ namespace Buildi.Primitives.Vehicle;
 /// (<c>Kombi</c>, <c>Halvkombi</c>, <c>Cabriolet</c>, <c>Suvkombi</c>, <c>Husbil</c>,
 /// <c>Släp</c>, <c>Traktor</c>, <c>Tippbil</c>, <c>Bergsdumper</c>, <c>Lätt lastbil</c>,
 /// <c>Terrängbil</c>) and English/American synonyms.</para>
+/// <para>Accepts the Transportstyrelsen vehicle register wording (<c>Stationsvagn kombivagn</c>,
+/// <c>Öppet</c>, <c>Täckt</c>, <c>Husvagn</c>, <c>Rullflaksväxlare/Krokarm</c>, ...). A detail the
+/// register appends after <c> - </c> or <c>,</c> is ignored, so <c>Skåp - Kylaggregat</c> parses as
+/// <c>Van</c> and <c>Täckt, Taklucka</c> as <c>Closed</c>.</para>
 /// <para><b>Distinct categories preserved on purpose</b> — these look related but mean
 /// different things in the Swedish vehicle register and auction market, and are kept as
 /// separate canonicals rather than collapsed into one:</para>
@@ -72,14 +76,34 @@ public sealed class BodyType : IEquatable<BodyType>, IComparable<BodyType>
     public static readonly BodyType Dumper = new("Dumper", "Dumper", "Dumper");
     public static readonly BodyType LightTruck = new("Light truck", "Light truck", "Lätt lastbil");
     public static readonly BodyType OffRoad = new("Off-road", "Off-road vehicle", "Terrängbil");
+    public static readonly BodyType Caravan = new("Caravan", "Caravan", "Husvagn");
+    public static readonly BodyType Motorcycle = new("Motorcycle", "Motorcycle", "Motorcykel");
+    public static readonly BodyType RecoveryVehicle = new("Recovery vehicle", "Recovery vehicle", "Bärgningsfordon");
+    public static readonly BodyType Forwarder = new("Forwarder", "Forwarder", "Skotare");
+    public static readonly BodyType WorkPlatform = new("Work platform", "Work platform", "Arbetsplattform");
+    public static readonly BodyType TractorUnit = new("Tractor unit", "Tractor unit", "Dragbil");
+    public static readonly BodyType Flatbed = new("Flatbed", "Flatbed", "Flak");
+    public static readonly BodyType HookLift = new("Hook lift", "Hook lift", "Lastväxlare");
+    public static readonly BodyType ContainerChassis = new("Container chassis", "Container chassis", "Containerchassi");
+    public static readonly BodyType Tank = new("Tank", "Tank", "Tank");
+    public static readonly BodyType Closed = new("Closed", "Closed body", "Täckt");
+    public static readonly BodyType Other = new("Other", "Other", "Övrigt");
 
     /// <summary>All predefined body types.</summary>
     public static IReadOnlyList<BodyType> All { get; } =
     [
         Sedan, Hatchback, Stationwagon, Suv, Crossover, Coupe, Convertible, Roadster,
         Mpv, Minivan, Van, Pickup, Truck, LightTruck, Bus, Microcar, Limousine, Targa,
-        Trailer, Motorhome, Tractor, Tipper, Dumper, OffRoad
+        Trailer, Motorhome, Tractor, Tipper, Dumper, OffRoad,
+        Caravan, Motorcycle, RecoveryVehicle, Forwarder, WorkPlatform, TractorUnit, Flatbed,
+        HookLift, ContainerChassis, Tank, Closed, Other
     ];
+
+    private static readonly Regex DetailSuffixPattern = new(
+        @"^(?<base>[^,]+?)(?:\s+-\s+|\s*,)",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private const string TransportPrefixKey = "fortransportav";
 
     private BodyType(string value, string englishName, string localizedName)
     {
@@ -94,13 +118,22 @@ public sealed class BodyType : IEquatable<BodyType>, IComparable<BodyType>
         if (string.IsNullOrWhiteSpace(input)) return false;
 
         var trimmed = InputSanitization.SanitizeInput(input!).Trim();
-        var key = NormalizeLookupKey(trimmed);
-        if (Lookup.Value.TryGetValue(key, out var v))
+        result = Find(trimmed);
+        if (result is null)
         {
-            result = v;
-            return true;
+            var detail = DetailSuffixPattern.Match(trimmed);
+            if (detail.Success)
+                result = Find(detail.Groups["base"].Value);
         }
-        return false;
+
+        return result is not null;
+    }
+
+    private static BodyType? Find(string text)
+    {
+        var key = NormalizeLookupKey(text);
+        if (Lookup.Value.TryGetValue(key, out var v)) return v;
+        return key.StartsWith(TransportPrefixKey, StringComparison.Ordinal) ? Other : null;
     }
 
     public static BodyType Parse(string input)
@@ -255,6 +288,43 @@ public sealed class BodyType : IEquatable<BodyType>, IComparable<BodyType>
         AddKey(d, OffRoad, "Off-road vehicle");
         AddKey(d, OffRoad, "Off-roader");
         AddKey(d, OffRoad, "ORV");
+
+        AddKey(d, Stationwagon, "Stationsvagn");
+        AddKey(d, Stationwagon, "Stationsvagn kombivagn");
+        AddKey(d, Stationwagon, "Kombivagn");
+        AddKey(d, Convertible, "Öppet");
+        AddKey(d, Convertible, "Öppen");
+        AddKey(d, Van, "Skåp");
+        AddKey(d, Motorhome, "Campingbil");
+        AddKey(d, Motorhome, "Bostadsinredning");
+        AddKey(d, Coupe, "Kupé");
+        AddKey(d, Trailer, "Släpvagn med dragstång");
+        AddKey(d, Mpv, "Fordon avsett för fler ändamål");
+        AddKey(d, Mpv, "Fordon avsett för flera ändamål");
+        AddKey(d, Bus, "Envånings låggolvsbuss");
+        AddKey(d, Tipper, "Bergs/dumper/tippbil");
+
+        AddKey(d, Caravan, "Husvagn");
+        AddKey(d, Motorcycle, "MC");
+        AddKey(d, RecoveryVehicle, "Bärgningsbil");
+        AddKey(d, RecoveryVehicle, "Tow truck");
+        AddKey(d, Forwarder, "Skogsskotare");
+        AddKey(d, WorkPlatform, "Skylift");
+        AddKey(d, WorkPlatform, "Aerial work platform");
+        AddKey(d, TractorUnit, "Dragfordon för påhängsvagn");
+        AddKey(d, TractorUnit, "Semi-tractor");
+        AddKey(d, Flatbed, "Flakbil");
+        AddKey(d, HookLift, "Rullflaksväxlare/Krokarm");
+        AddKey(d, HookLift, "Rullflaksväxlare");
+        AddKey(d, HookLift, "Krokarm");
+        AddKey(d, HookLift, "Rullflaksfästen");
+        AddKey(d, HookLift, "Lastväxlare");
+        AddKey(d, ContainerChassis, "Underrede för ISO-Container");
+        AddKey(d, ContainerChassis, "Containerunderrede");
+        AddKey(d, Tank, "Tankbil");
+        AddKey(d, Closed, "Täckt");
+        AddKey(d, Other, "Övrigt");
+        AddKey(d, Other, "Övriga");
 
         return d;
     }

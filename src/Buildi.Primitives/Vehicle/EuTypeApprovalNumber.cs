@@ -6,9 +6,17 @@ using Buildi.Primitives.TextScanning;
 namespace Buildi.Primitives.Vehicle;
 
 /// <summary>
-/// EU whole-vehicle type-approval number (<c>typgodkännandenummer</c>), e.g. <c>e9*2007/46*6364*09</c>.
+/// Vehicle type-approval number (<c>typgodkännandenummer</c>), e.g. the EU whole-vehicle approval
+/// <c>e9*2007/46*6364*09</c>.
 /// </summary>
 /// <remarks>
+/// <para>Besides EU whole-vehicle approvals, the formats still found on registered vehicles in Sweden
+/// are accepted and identified by <see cref="Scheme"/>:</para>
+/// <list type="bullet">
+/// <item><description><c>e5*KS07/46*0001*00</c>, <c>e5*NKS*1234*00</c> — EU and national small-series approvals (<see cref="TypeApprovalScheme.EuSmallSeries"/>).</description></item>
+/// <item><description><c>e1-74/150-1234</c> — pre-2000 EEC directive approvals without an extension (<see cref="TypeApprovalScheme.EecLegacy"/>).</description></item>
+/// <item><description><c>VV-LB-1234-56</c> — Swedish national approvals issued by Vägverket (<see cref="TypeApprovalScheme.SwedishNational"/>), with no directive.</description></item>
+/// </list>
 /// <para>Sources:</para>
 /// <list type="bullet">
 /// <item><description><see href="https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32018R0858">Regulation (EU) 2018/858</see> — EU type-approval framework</description></item>
@@ -22,9 +30,19 @@ public sealed class EuTypeApprovalNumber : IEquatable<EuTypeApprovalNumber>, ICo
 
     private const int MaxCountryCode = 58;
 
+    private const int SwedenCountryCode = 5;
+
     private static readonly Regex ApprovalPattern = new(
-        @"^[eE](\d{1,2})\*([0-9/]+)\*(\d+)\*(\d+)$",
+        @"^[eE](?<country>[0-9]{1,2})\*(?<directive>(?<ks>[Nn]?[Kk][Ss])[0-9/]*|[0-9/]+)\*(?<type>[0-9]+)\*(?<ext>[0-9]+)$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static readonly Regex EecLegacyPattern = new(
+        @"^[eE](?<country>[0-9]{1,2})-(?<directive>[0-9]{2,4}/[0-9]{2,4})-(?<type>[0-9]+)$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static readonly Regex SwedishNationalPattern = new(
+        @"^VV-(?<category>[A-Z]{1,4})-(?<type>[0-9]+)-(?<ext>[0-9]+)$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     private static readonly Dictionary<int, string> EMarkCountries = new()
     {
@@ -80,37 +98,52 @@ public sealed class EuTypeApprovalNumber : IEquatable<EuTypeApprovalNumber>, ICo
         [58] = "Tunisia",
     };
 
-    /// <summary>Canonical form, e.g. <c>e9*2007/46*6364*09</c>.</summary>
+    /// <summary>
+    /// Canonical form, e.g. <c>e9*2007/46*6364*09</c>, <c>e5*NKS*1234*00</c>, <c>e1-74/150-1234</c>
+    /// or <c>VV-LB-1234-56</c>.
+    /// </summary>
     public string Value { get; }
 
-    /// <summary>E-mark country code, e.g. <c>9</c> for Spain, <c>5</c> for Sweden.</summary>
+    /// <summary>The approval scheme, e.g. <see cref="TypeApprovalScheme.EuWholeVehicle"/>.</summary>
+    public TypeApprovalScheme Scheme { get; }
+
+    /// <summary>E-mark country code, e.g. <c>9</c> for Spain, <c>5</c> for Sweden (also for Swedish national approvals).</summary>
     public int ApprovalCountryCode { get; }
 
     /// <summary>Country name for the E-mark code, or <see langword="null"/> if the code is unassigned.</summary>
     public string? ApprovalCountryName { get; }
 
-    /// <summary>Directive or regulation reference, e.g. <c>2007/46</c> or <c>2018/858</c>.</summary>
-    public string Directive { get; }
+    /// <summary>
+    /// Directive or regulation reference, e.g. <c>2007/46</c>, <c>2018/858</c>, <c>NKS</c> or <c>74/150</c>,
+    /// or <see langword="null"/> for Swedish national approvals.
+    /// </summary>
+    public string? Directive { get; }
 
     /// <summary>Type approval number, e.g. <c>6364</c>.</summary>
     public string TypeNumber { get; }
 
-    /// <summary>Extension/variant number, e.g. <c>09</c>.</summary>
-    public string Extension { get; }
+    /// <summary>Extension/variant number, e.g. <c>09</c>, or <see langword="null"/> for pre-2000 EEC approvals.</summary>
+    public string? Extension { get; }
 
-    private EuTypeApprovalNumber(string value, int approvalCountryCode, string? approvalCountryName,
-        string directive, string typeNumber, string extension)
+    /// <summary>Vehicle category code of a Swedish national approval, e.g. <c>LB</c> in <c>VV-LB-1234-56</c>; otherwise <see langword="null"/>.</summary>
+    public string? NationalVehicleCategory { get; }
+
+    private EuTypeApprovalNumber(string value, TypeApprovalScheme scheme, int approvalCountryCode,
+        string? directive, string typeNumber, string? extension, string? nationalVehicleCategory)
     {
         Value = value;
+        Scheme = scheme;
         ApprovalCountryCode = approvalCountryCode;
-        ApprovalCountryName = approvalCountryName;
+        ApprovalCountryName = EMarkCountries.GetValueOrDefault(approvalCountryCode);
         Directive = directive;
         TypeNumber = typeNumber;
         Extension = extension;
+        NationalVehicleCategory = nationalVehicleCategory;
     }
 
     /// <summary>
-    /// Attempts to parse an EU type-approval number such as <c>e9*2007/46*6364*09</c>.
+    /// Attempts to parse a type-approval number such as <c>e9*2007/46*6364*09</c>,
+    /// <c>e5*NKS*1234*00</c>, <c>E1-74/150-1234</c> or <c>VV-LB-1234-56</c>.
     /// </summary>
     public static bool TryParse(string? input, out EuTypeApprovalNumber? result)
     {
@@ -118,21 +151,49 @@ public sealed class EuTypeApprovalNumber : IEquatable<EuTypeApprovalNumber>, ICo
         if (string.IsNullOrWhiteSpace(input)) return false;
 
         var trimmed = input!.Trim();
+
         var match = ApprovalPattern.Match(trimmed);
-        if (!match.Success) return false;
+        if (match.Success)
+        {
+            if (!TryParseCountry(match, out var countryCode)) return false;
+            var directive = match.Groups["directive"].Value.ToUpperInvariant();
+            var typeNumber = match.Groups["type"].Value;
+            var extension = match.Groups["ext"].Value;
+            var scheme = match.Groups["ks"].Success ? TypeApprovalScheme.EuSmallSeries : TypeApprovalScheme.EuWholeVehicle;
+            result = new EuTypeApprovalNumber($"e{countryCode}*{directive}*{typeNumber}*{extension}", scheme,
+                countryCode, directive, typeNumber, extension, null);
+            return true;
+        }
 
-        var countryCode = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
-        if (countryCode < 1 || countryCode > MaxCountryCode) return false;
+        match = EecLegacyPattern.Match(trimmed);
+        if (match.Success)
+        {
+            if (!TryParseCountry(match, out var countryCode)) return false;
+            var directive = match.Groups["directive"].Value;
+            var typeNumber = match.Groups["type"].Value;
+            result = new EuTypeApprovalNumber($"e{countryCode}-{directive}-{typeNumber}", TypeApprovalScheme.EecLegacy,
+                countryCode, directive, typeNumber, null, null);
+            return true;
+        }
 
-        var directive = match.Groups[2].Value;
-        var typeNumber = match.Groups[3].Value;
-        var extension = match.Groups[4].Value;
+        match = SwedishNationalPattern.Match(trimmed);
+        if (match.Success)
+        {
+            var category = match.Groups["category"].Value.ToUpperInvariant();
+            var typeNumber = match.Groups["type"].Value;
+            var extension = match.Groups["ext"].Value;
+            result = new EuTypeApprovalNumber($"VV-{category}-{typeNumber}-{extension}", TypeApprovalScheme.SwedishNational,
+                SwedenCountryCode, null, typeNumber, extension, category);
+            return true;
+        }
 
-        EMarkCountries.TryGetValue(countryCode, out var countryName);
+        return false;
+    }
 
-        var value = $"e{countryCode}*{directive}*{typeNumber}*{extension}";
-        result = new EuTypeApprovalNumber(value, countryCode, countryName, directive, typeNumber, extension);
-        return true;
+    private static bool TryParseCountry(Match match, out int countryCode)
+    {
+        countryCode = int.Parse(match.Groups["country"].Value, CultureInfo.InvariantCulture);
+        return countryCode is >= 1 and <= MaxCountryCode;
     }
 
     /// <summary>
@@ -188,12 +249,13 @@ public sealed class EuTypeApprovalNumber : IEquatable<EuTypeApprovalNumber>, ICo
     // --- Text scanning ---
 
     private static readonly Regex ScanPattern = new(
-        @"\b[eE]\d{1,2}\*[0-9/]+\*\d+\*\d+\b",
+        @"\b(?:[eE][0-9]{1,2}\*(?:N?KS[0-9/]*|[0-9/]+)\*[0-9]+\*[0-9]+|[eE][0-9]{1,2}-[0-9]{2,4}/[0-9]{2,4}-[0-9]+|VV-[A-Z]{1,4}-[0-9]+-[0-9]+)\b",
         RegexOptions.Compiled);
 
     /// <summary>
-    /// Scans unstructured text for substrings that look like EU type-approval numbers
-    /// (e.g. <c>e9*2007/46*6364*09</c>). The structured format is highly distinctive.
+    /// Scans unstructured text for substrings that look like type-approval numbers
+    /// (e.g. <c>e9*2007/46*6364*09</c>, <c>e1-74/150-1234</c>, <c>VV-LB-1234-56</c>).
+    /// The structured formats are distinctive, but scanning remains heuristic-based and may produce false positives.
     /// </summary>
     public static IReadOnlyList<TextCandidate<EuTypeApprovalNumber>> FindCandidatesInText(string text)
     {
@@ -234,4 +296,22 @@ public sealed class EuTypeApprovalNumber : IEquatable<EuTypeApprovalNumber>, ICo
     public static bool operator >(EuTypeApprovalNumber left, EuTypeApprovalNumber right) => left.CompareTo(right) > 0;
     public static bool operator <=(EuTypeApprovalNumber left, EuTypeApprovalNumber right) => left.CompareTo(right) <= 0;
     public static bool operator >=(EuTypeApprovalNumber left, EuTypeApprovalNumber right) => left.CompareTo(right) >= 0;
+}
+
+/// <summary>The approval scheme of an <see cref="EuTypeApprovalNumber"/>.</summary>
+public enum TypeApprovalScheme
+{
+    Unknown = 0,
+
+    /// <summary>EU whole-vehicle type approval, e.g. <c>e9*2007/46*6364*09</c>.</summary>
+    EuWholeVehicle,
+
+    /// <summary>EU (<c>KS</c>) or national (<c>NKS</c>) small-series approval, e.g. <c>e5*NKS*1234*00</c>.</summary>
+    EuSmallSeries,
+
+    /// <summary>Pre-2000 EEC directive approval without an extension, e.g. <c>e1-74/150-1234</c>.</summary>
+    EecLegacy,
+
+    /// <summary>Swedish national approval issued by Vägverket, e.g. <c>VV-LB-1234-56</c>.</summary>
+    SwedishNational,
 }

@@ -396,4 +396,10 @@ public class FuelTypeTests
         var ft = FuelType.Parse(parseInput);
         Assert.Equal(expectedValue, ft.Value);
     }
+
+    [Theory]
+    [InlineData("LNG")]
+    [InlineData("lng")]
+    public void Parse_AcceptsLiquefiedNaturalGas(string input) =>
+        Assert.Same(FuelType.NaturalGas, FuelType.Parse(input));
 }

@@ -160,6 +160,7 @@ public sealed class DrivetrainType : IEquatable<DrivetrainType>, IComparable<Dri
         AddKey(d, Awd, "All wheel drive");
         AddKey(d, Awd, "Allwheel drive");
         AddKey(d, Awd, "AWD-system");
+        AddKey(d, Awd, "Flerhjulsdrift");
         AddKey(d, Awd, "Fyrhjulsdriven");
         AddKey(d, Awd, "Fyrhjulsdrivet");
         AddKey(d, Awd, "Fyrhjul");

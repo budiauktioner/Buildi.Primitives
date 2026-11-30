@@ -221,4 +221,10 @@ public class TransmissionTypeTests
         var a = TransmissionType.Parse("Manual");
         Assert.Same(TransmissionType.Manual, a);
     }
+
+    [Theory]
+    [InlineData("Manuell/tillsats", "Manual")]
+    [InlineData("Automat/tillsats", "Automatic")]
+    public void Normalize_AcceptsVehicleRegisterWording(string input, string expected) =>
+        Assert.Equal(expected, TransmissionType.Normalize(input));
 }

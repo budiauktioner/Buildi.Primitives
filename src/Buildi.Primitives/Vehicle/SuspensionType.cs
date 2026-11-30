@@ -167,6 +167,8 @@ public sealed class SuspensionType : IEquatable<SuspensionType>, IComparable<Sus
         AddKey(d, Air, "Luft");
         AddKey(d, AirAir, "Luft/Luft");
         AddKey(d, AirLeaf, "Luft/Blad");
+        AddKey(d, AirLeaf, "Blad/Luft");
+        AddKey(d, AirLeaf, "Leaf/Air");
         AddKey(d, LeafLeaf, "Blad/Blad");
         AddKey(d, Parabolic, "Parabolic spring");
         AddKey(d, Parabolic, "Parabolic leaf");

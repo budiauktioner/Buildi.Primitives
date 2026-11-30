@@ -24,7 +24,7 @@ public sealed class EuroEmissionClass : IEquatable<EuroEmissionClass>, IComparab
     private static readonly Lazy<Dictionary<string, EuroEmissionClass>> Lookup = new(BuildLookup);
 
     private static readonly Regex EuroTokenPattern = new(
-        @"^\s*(?:euro|eu)\s*([1-7])\s*([a-z][a-z-]*)?\s*$",
+        @"^\s*(?:(?:euro|eu)\s*)?([1-7])\s*([a-z][a-z-]*)?\s*$",
         RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static readonly Regex ScanPattern = new(

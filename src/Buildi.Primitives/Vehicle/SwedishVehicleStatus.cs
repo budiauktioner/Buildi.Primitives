@@ -152,6 +152,7 @@ public sealed class SwedishVehicleStatus : IEquatable<SwedishVehicleStatus>
 
         AddKey(d, Deregistered, "AVSTALLD");
         AddKey(d, Deregistered, "AVSTÄLLD");
+        AddKey(d, Deregistered, "AVSTÄLD");
         AddKey(d, Deregistered, "Off road");
         AddKey(d, Deregistered, "Off-road");
         AddKey(d, Deregistered, "Avställning");

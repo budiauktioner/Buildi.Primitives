@@ -158,6 +158,8 @@ public sealed class ElectricalPhase : IEquatable<ElectricalPhase>, IComparable<E
         AddKey(d, SinglePhase, "Single phase");
         AddKey(d, SinglePhase, "1P");
         AddKey(d, SinglePhase, "1F");
+        AddKey(d, SinglePhase, "1N");
+        AddKey(d, SinglePhase, "1+N");
         AddKey(d, SinglePhase, "230V 1-fas");
         AddKey(d, SinglePhase, "L1");
         AddKey(d, SinglePhase, "1~");
@@ -187,6 +189,9 @@ public sealed class ElectricalPhase : IEquatable<ElectricalPhase>, IComparable<E
         AddKey(d, ThreePhase, "400V 3-fas");
         AddKey(d, ThreePhase, "L1L2L3");
         AddKey(d, ThreePhase, "3~");
+        AddKey(d, ThreePhase, "3N");
+        AddKey(d, ThreePhase, "3+N");
+        AddKey(d, ThreePhase, "3N~");
 
         return d;
     }

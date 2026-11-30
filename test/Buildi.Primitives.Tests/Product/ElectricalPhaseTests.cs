@@ -237,4 +237,17 @@ public class ElectricalPhaseTests
         var b = ElectricalPhase.Parse("3-fas");
         Assert.Same(ElectricalPhase.ThreePhase, b);
     }
+
+    [Theory]
+    [InlineData("1N")]
+    [InlineData("1+N")]
+    public void Parse_AcceptsSinglePhasePlusNeutral(string input) =>
+        Assert.Same(ElectricalPhase.SinglePhase, ElectricalPhase.Parse(input));
+
+    [Theory]
+    [InlineData("3N")]
+    [InlineData("3+N")]
+    [InlineData("3N~")]
+    public void Parse_AcceptsThreePhasePlusNeutral(string input) =>
+        Assert.Same(ElectricalPhase.ThreePhase, ElectricalPhase.Parse(input));
 }

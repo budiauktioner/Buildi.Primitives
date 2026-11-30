@@ -7,7 +7,7 @@ public class BodyTypeTests
 {
     [Fact]
     public void All_HasExpectedCount() =>
-        Assert.Equal(24, BodyType.All.Count);
+        Assert.Equal(36, BodyType.All.Count);
 
     [Theory]
     [InlineData("Sedan")]
@@ -114,10 +114,53 @@ public class BodyTypeTests
     [InlineData(null, null)]
     [InlineData("nope", null)]
     [InlineData("Familjebil", null)]
-    [InlineData("Öppen", null)]
     [InlineData("4-door", null)]
     public void Normalize_ReturnsCanonical(string? input, string? expected) =>
         Assert.Equal(expected, BodyType.Normalize(input));
+
+    [Theory]
+    [InlineData("Stationsvagn kombivagn", "Stationwagon")]
+    [InlineData("Stationsvagn", "Stationwagon")]
+    [InlineData("Öppet", "Convertible")]
+    [InlineData("Öppen", "Convertible")]
+    [InlineData("Täckt", "Closed")]
+    [InlineData("Täckt, Taklucka", "Closed")]
+    [InlineData("Skåp", "Van")]
+    [InlineData("Skåp - Kylaggregat", "Van")]
+    [InlineData("Flak", "Flatbed")]
+    [InlineData("Flak - Lämmar", "Flatbed")]
+    [InlineData("Husvagn", "Caravan")]
+    [InlineData("Campingbil", "Motorhome")]
+    [InlineData("Kupé", "Coupe")]
+    [InlineData("Motorcykel", "Motorcycle")]
+    [InlineData("Bärgningsfordon", "Recovery vehicle")]
+    [InlineData("Skotare", "Forwarder")]
+    [InlineData("Arbetsplattform", "Work platform")]
+    [InlineData("Släpvagn med dragstång", "Trailer")]
+    [InlineData("Dragfordon för påhängsvagn", "Tractor unit")]
+    [InlineData("Fordon avsett för fler ändamål", "MPV")]
+    [InlineData("Rullflaksväxlare/Krokarm", "Hook lift")]
+    [InlineData("Rullflaksfästen", "Hook lift")]
+    [InlineData("Underrede för ISO-Container", "Container chassis")]
+    [InlineData("Envånings låggolvsbuss", "Bus")]
+    [InlineData("Bergs/dumper/tippbil", "Tipper")]
+    [InlineData("Bostadsinredning", "Motorhome")]
+    [InlineData("Traktor - Enaxlig", "Tractor")]
+    [InlineData("Tank - Slam", "Tank")]
+    [InlineData("För transport av fordon", "Other")]
+    [InlineData("Övrigt", "Other")]
+    [InlineData("ÖVRIGT", "Other")]
+    [InlineData("Pick-up", "Pickup")]
+    [InlineData("Cabriolet", "Convertible")]
+    [InlineData("Släpkärra", "Trailer")]
+    public void Normalize_AcceptsVehicleRegisterWording(string input, string expected) =>
+        Assert.Equal(expected, BodyType.Normalize(input));
+
+    [Theory]
+    [InlineData("nope - Kylaggregat")]
+    [InlineData(", Taklucka")]
+    public void Normalize_RejectsUnknownBaseWithDetail(string input) =>
+        Assert.Null(BodyType.Normalize(input));
 
     [Fact]
     public void Normalize_DistinguishesTipperFromDumper()

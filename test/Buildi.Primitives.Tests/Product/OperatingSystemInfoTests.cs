@@ -101,4 +101,12 @@ public class OperatingSystemInfoTests
         var a = OperatingSystemInfo.Parse("Ubuntu 22.04");
         Assert.Equal(1, a.CompareTo(null));
     }
+
+    [Fact]
+    public void TryParse_AcceptsWindowsEdition()
+    {
+        Assert.True(OperatingSystemInfo.TryParse("Windows 11 Home", out var info));
+        Assert.Equal("11", info!.Version!.Value);
+        Assert.Equal("Home", info.Version.Edition);
+    }
 }

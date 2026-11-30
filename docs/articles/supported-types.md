@@ -168,18 +168,18 @@ See the [README](../../README.md) for full usage examples and detailed documenta
 | Swedish Vehicle Registration Number | Registreringsnummer | Swedish vehicle plate (ABC 123 / ABC 12A) with tax payment month | `Buildi.Primitives.Vehicle.SwedishVehicleRegistrationNumber` |
 | Vehicle Identification Number | Chassinummer / VIN | 17-character ISO 3779 VIN with check digit and model year decoding | `Buildi.Primitives.Vehicle.VehicleIdentificationNumber` |
 | Euro Emission Class | Euro-utsläppsklass | European emission standard (Euro 1–7) with Swedish miljöklass | `Buildi.Primitives.Vehicle.EuroEmissionClass` |
-| Tire Dimension | Däckdimension | Metric tire notation (e.g. 205/55R16) with width, aspect ratio, rim diameter | `Buildi.Primitives.Vehicle.TireDimension` |
+| Tire Dimension | Däckdimension | Tire size notation (e.g. 205/55R16, 155R13, 11.00-28, 25x8-12) with width, aspect ratio, rim diameter and notation | `Buildi.Primitives.Vehicle.TireDimension` |
 | Engine Displacement | Motorvolym | Engine displacement in cc/mL/liters | `Buildi.Primitives.Vehicle.EngineDisplacement` |
 | Engine Power | Motoreffekt | Engine power in HP/hk/kW | `Buildi.Primitives.Vehicle.EnginePower` |
 | Odometer Reading | Mätarställning | Odometer reading in km/miles/mil | `Buildi.Primitives.Vehicle.OdometerReading` |
 | Driving License Category | Körkortsbehörighet | EU driving license category (AM–DE) with vehicle group and age | `Buildi.Primitives.Vehicle.SwedishDrivingLicenseCategory` |
 | Fuel Type | Drivmedel | Vehicle fuel/energy type with Transportstyrelsen codes | `Buildi.Primitives.Vehicle.FuelType` |
 | Transmission Type | Växellåda | Transmission/gearbox type (Manual, Automatic, CVT, etc.) | `Buildi.Primitives.Vehicle.TransmissionType` |
-| Swedish Vehicle Type | Fordonsslag | Swedish vehicle type classification (PB, LB, MC, etc.) | `Buildi.Primitives.Vehicle.SwedishVehicleType` |
+| Swedish Vehicle Type | Fordonsslag | Swedish vehicle type classification (PB, LB, MC, TR, MRED, etc.) | `Buildi.Primitives.Vehicle.SwedishVehicleType` |
 | Swedish Vehicle Status | Fordonsstatus | Swedish vehicle registration status | `Buildi.Primitives.Vehicle.SwedishVehicleStatus` |
 | EU Vehicle Category | Fordonskategori EU | EU vehicle category code (M1, N1G, L3e-A2, etc.) | `Buildi.Primitives.Vehicle.EuVehicleCategory` |
-| EU Type Approval Number | Typgodkännandenummer | EU whole-vehicle type-approval number | `Buildi.Primitives.Vehicle.EuTypeApprovalNumber` |
-| Wheel Rim Dimension | Fälgdimension | Wheel rim size notation (e.g. 18x7J) | `Buildi.Primitives.Vehicle.WheelRimDimension` |
+| EU Type Approval Number | Typgodkännandenummer | Vehicle type-approval number, including small-series, legacy EEC and Swedish national (VV-) approvals | `Buildi.Primitives.Vehicle.EuTypeApprovalNumber` |
+| Wheel Rim Dimension | Fälgdimension | Wheel rim size notation (e.g. 18x7J, 16x6.5J ET51) with hump and offset | `Buildi.Primitives.Vehicle.WheelRimDimension` |
 | Operating Hours | Drifttimmar | Machine operating hours meter reading | `Buildi.Primitives.Vehicle.OperatingHours` |
 | Bolt Pattern | Bultcirkelmått | Wheel bolt pattern, e.g. 5x114.3 | `Buildi.Primitives.Vehicle.BoltPattern` |
 | Fuel Consumption | Bränsleförbrukning | Fuel consumption in l/100km, km/l, mpg, kWh/100km | `Buildi.Primitives.Vehicle.FuelConsumption` |
@@ -190,7 +190,8 @@ See the [README](../../README.md) for full usage examples and detailed documenta
 | Boat Hull Material | Båt skrovmaterial | Boat hull material (Glasfiber/Aluminium/Stål/Trä/Plast/Kolfiber/Hypalon) | `Buildi.Primitives.Vehicle.BoatHullMaterial` |
 | Watercraft Identification Number | Skrovnummer (WIN/CIN/HIN) | ISO 10087 craft identification number and 12-character US HIN, validated segment by segment | `Buildi.Primitives.Vehicle.WatercraftIdentificationNumber` |
 | Swedish Eco-Vehicle Classification | Miljöbilsklassning | Swedish miljöbil/klimatbonusbil classification with year ranges | `Buildi.Primitives.Vehicle.SwedishEcoVehicleClassification` |
-| Body Type | Karosstyp | Vehicle body style (Sedan, Kombi, SUV, Off-road/Terrängbil, Coupé, Cabriolet, Van, Pickup, Truck/Lätt lastbil, Trailer, Motorhome, Tractor, Dumper, Tipper, …) | `Buildi.Primitives.Vehicle.BodyType` |
+| Swedish Environmental Class | Miljöklass | Swedish vehicle register miljöklass (MK1–MK3, 2000, 2005, 2005PM, 2008, EEV, El, Hybrid, Elhybrid, Laddhybrid) | `Buildi.Primitives.Vehicle.SwedishEnvironmentalClass` |
+| Body Type | Karosstyp | Vehicle body style (Sedan, Kombi, SUV, Off-road/Terrängbil, Coupé, Cabriolet, Van, Pickup, Truck/Lätt lastbil, Trailer, Motorhome, Tractor, Dumper, Tipper, Caravan, Flatbed/Flak, Closed/Täckt, Tank, Other/Övrigt, …), including Transportstyrelsen register wording such as `Stationsvagn kombivagn` and `Skåp - …` | `Buildi.Primitives.Vehicle.BodyType` |
 | Suspension Type | Fjädring | Suspension/damping technology (Coil spring, Air, Air/Air, Air/Leaf, Hydropneumatic, MacPherson, Multi-link, …) | `Buildi.Primitives.Vehicle.SuspensionType` |
 | Track Type | Bandtyp | Continuous-track material on tracked vehicles (Steel/Rubber/Polyurethane/Half-track) | `Buildi.Primitives.Vehicle.TrackType` |
 | Tire Type | Däcktyp | Tire season/use class (Summer/Winter studded/Winter friction/All-season/All-terrain/…) | `Buildi.Primitives.Vehicle.TireType` |
@@ -231,7 +232,7 @@ See the [README](../../README.md) for full usage examples and detailed documenta
 | Clothing Gender | Klädkön | Clothing target gender (male, female, unisex, boys, girls) | `Buildi.Primitives.Product.ClothingGender` |
 | IP Rating | IP-klass | Ingress Protection rating per IEC 60529 | `Buildi.Primitives.Product.IpRating` |
 | Camera Resolution | Kameraupplösning | Camera image-sensor resolution in megapixels (e.g. 12 MP, 108 megapixels) | `Buildi.Primitives.Product.CameraResolution` |
-| Display Panel Type | Skärmpaneltyp | Display panel technology (LCD/IPS/VA/TN/OLED/AMOLED/QLED/MicroLED/Plasma/CRT/E-Ink) | `Buildi.Primitives.Product.DisplayPanelType` |
+| Display Panel Type | Skärmpaneltyp | Display panel technology (LCD/IPS/VA/TN/OLED/AMOLED/QLED/MicroLED/Plasma/CRT/E-Ink; `LED` and `LED-LCD` map to LCD) | `Buildi.Primitives.Product.DisplayPanelType` |
 | Clothing Season | Säsong | Seasonal product classification (Spring/Summer/Autumn/Winter/All-Season) with months covered | `Buildi.Primitives.Product.ClothingSeason` |
 | Clothing Fit | Passform | Garment silhouette/fit (Slim/Regular/Loose/Oversized/Tailored) | `Buildi.Primitives.Product.ClothingFit` |
 | Storage Media Type | Lagringsmedia | Storage media technology (HDD/SSHD/SSD/NVMe/eMMC/UFS/Flash/Optane) with family and solid-state flag | `Buildi.Primitives.Product.StorageMediaType` |

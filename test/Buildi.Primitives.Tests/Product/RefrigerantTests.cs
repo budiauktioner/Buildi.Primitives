@@ -141,4 +141,11 @@ public class RefrigerantTests
         var text = "Random R9999 noise";
         Assert.Empty(Refrigerant.FindCandidatesInText(text));
     }
+
+    [Theory]
+    [InlineData("R404", "R-404A")]
+    [InlineData("R600a(20g)", "R-600a")]
+    [InlineData("R134a (0,5 kg)", "R-134a")]
+    public void Normalize_AcceptsCatalogueWording(string input, string expected) =>
+        Assert.Equal(expected, Refrigerant.Normalize(input));
 }

@@ -19,6 +19,7 @@ samples/Buildi.Primitives.Demo/
   wwwroot/js/               ← JS interop for interactive visualizations
 README.md                   ← usage docs, type tables, code examples
 BREAKING_CHANGES.md         ← `## Breaking changes <prev> - <new>` per upgrade hop, one sub-section per breaking change
+CHANGELOG.md                ← `## [<version>]` per release: Added / Changed / Fixed, links to BREAKING_CHANGES.md
 TEST_AND_SAMPLE_DATA.md     ← data strategy, sourcing rules
 docs/articles/
   supported-types.md        ← searchable type reference (name, svenska, namespace)
@@ -447,7 +448,7 @@ This format (rather than a single table) is intentional: breaking changes often 
 - Moving a public type to a different namespace or assembly.
 - Bumping the target framework or any other change that breaks compile-time or binary compatibility.
 
-Pure additions (new types, new optional parameters, new enum values added at the end of an existing group) are **not** breaking and do not belong in this file — they go in regular release notes / commit history.
+Pure additions (new types, new optional parameters, new enum values added at the end of an existing group) are **not** breaking and do not belong in this file — list them under the version's `### Added`, `### Changed` or `### Fixed` heading in `CHANGELOG.md`. Breaking changes get a one-line mention there too, linking to their `BREAKING_CHANGES.md` entry.
 
 ### How to add an entry
 

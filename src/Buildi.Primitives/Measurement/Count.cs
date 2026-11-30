@@ -14,7 +14,9 @@ namespace Buildi.Primitives.Measurement;
 /// (<c>5 stk</c>), or English equivalents (<c>5 pcs</c>, <c>5 pc</c>, <c>5 pieces</c>, <c>5 piece</c>,
 /// <c>5 ea</c>). Thousand separators are tolerated when they form whole groups of three digits
 /// (e.g. <c>1 345</c>, <c>1.345</c>, <c>1,345</c>); decimal-looking inputs (<c>1,5</c>, <c>1.5</c>)
-/// are rejected because counts are integers.</para>
+/// are rejected because counts are integers. The vehicle register's passenger-count wording
+/// <c>1 st + förare</c> (plus driver) parses as <c>1</c>. Quantity words without a number, such as
+/// <c>flera</c> (several), are intentionally rejected.</para>
 /// <para>Sources:</para>
 /// <list type="bullet">
 /// <item><description><see href="https://www.tnc.se/">TNC — Terminologicentrum</see> — Swedish technical terminology, including <c>st</c> as the standard abbreviation for <c>stycken</c></description></item>
@@ -37,7 +39,7 @@ public sealed class Count : IEquatable<Count>, IComparable<Count>
     private const int MaxInputLength = 50;
 
     private static readonly Regex InputPattern = new(
-        @"^(?<number>[0-9](?:[0-9 .,\u00A0]*[0-9])?)\s*(?<suffix>st\.?|stk\.?|stycken|stycke|pcs\.?|pc\.?|pieces|piece|ea\.?|x)?$",
+        @"^(?<number>[0-9](?:[0-9 .,\u00A0]*[0-9])?)\s*(?<suffix>st\.?|stk\.?|stycken|stycke|pcs\.?|pc\.?|pieces|piece|ea\.?|x)?(?:\s*\+\s*(?:förare|driver))?$",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     /// <summary>The count as an integer, e.g. <c>5</c>.</summary>

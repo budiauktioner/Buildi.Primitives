@@ -7,9 +7,13 @@ namespace Buildi.Primitives.Vehicle;
 
 /// <summary>
 /// Wheel rim/wheel size notation (<c>fälgdimension</c>), e.g. <c>18x7J</c>.
-/// Specifies rim diameter in inches, width in inches, and optional flange type.
+/// Specifies rim diameter in inches, width in inches, and optional flange type, hump code and offset.
 /// </summary>
 /// <remarks>
+/// <para>Accepts both diameter-first (<c>16x6.5J</c>) and width-first (<c>6.5Jx16</c>, <c>6.50J15</c>)
+/// notation, truck rims without a flange letter in either order (<c>22.5x11.75</c>, <c>11.75x22.5</c>),
+/// a hump code (<c>6Jx15H2</c>) and an offset written as <c>ET51</c> or, as in the Swedish vehicle
+/// register, a trailing <c>- 44</c>.</para>
 /// <para>Sources:</para>
 /// <list type="bullet">
 /// <item><description><see href="https://en.wikipedia.org/wiki/Wheel_sizing">Wikipedia — Wheel sizing</see></description></item>
@@ -25,12 +29,22 @@ public sealed class WheelRimDimension : IEquatable<WheelRimDimension>, IComparab
     private const decimal MinWidth = 3m;
     private const decimal MaxWidth = 16m;
 
+    private const int MinOffsetMm = -99;
+    private const int MaxOffsetMm = 199;
+
+    private const string Flange = "(?<flange>JJ|JK|J|B|K|P|D)";
+    private const string Hump = @"(?:\s*(?<hump>EH2\+|EH2|EH1|FH|CH|H2|H|SL))?";
+    private const string EtOffset = @"(?:\s*ET\s*(?<et>-?[0-9]{1,3}))?";
+    private const string Offset = @"(?:\s*ET\s*(?<et>-?[0-9]{1,3})|\s+-\s*(?<dash>[0-9]{1,3}))?";
+
+    private static readonly decimal[] TruckRimDiameters = [17.5m, 19.5m, 22.5m, 24.5m];
+
     private static readonly Regex NormalPattern = new(
-        @"^\s*(\d{2}(?:[.,]\d{1,2})?)\s*[xX×]\s*(\d{1,2}(?:[.,]\d{1,2})?)\s*(JJ|JK|J|B|K|P|D)?\s*$",
+        @"^\s*(?<diameter>[0-9]{2}(?:[.,][0-9]{1,2})?)\s*[xX×]\s*(?<width>[0-9]{1,2}(?:[.,][0-9]{1,2})?)\s*" + Flange + "?" + Hump + EtOffset + @"\s*$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     private static readonly Regex ReversedPattern = new(
-        @"^\s*(\d{1,2}(?:[.,]\d{1,2})?)\s*(JJ|JK|J|B|K|P|D)?\s*[xX×]\s*(\d{2}(?:[.,]\d{1,2})?)\s*$",
+        @"^\s*(?<width>[0-9]{1,2}(?:[.,][0-9]{1,2})?)\s*(?:" + Flange + @"\s*[xX×]?|[xX×])\s*(?<diameter>[0-9]{2}(?:[.,][0-9]{1,2})?)" + Hump + Offset + @"\s*$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     /// <summary>Normalized compact form, e.g. <c>18x7J</c>.</summary>
@@ -45,12 +59,20 @@ public sealed class WheelRimDimension : IEquatable<WheelRimDimension>, IComparab
     /// <summary>Flange type code, e.g. <c>J</c>, <c>JJ</c>, or empty when not specified.</summary>
     public string FlangeType { get; }
 
-    private WheelRimDimension(decimal diameter, decimal width, string flangeType, string value)
+    /// <summary>Hump (bead seat) code, e.g. <c>H2</c> in <c>6Jx15H2</c>, or <see langword="null"/> when not specified.</summary>
+    public string? HumpCode { get; }
+
+    /// <summary>Offset (<c>inpressningsdjup</c>, ET) in millimetres, e.g. <c>51</c> in <c>6.5Jx16 ET51</c>, or <see langword="null"/> when not specified.</summary>
+    public int? OffsetMm { get; }
+
+    private WheelRimDimension(decimal diameter, decimal width, string flangeType, string? humpCode, int? offsetMm)
     {
         DiameterInches = diameter;
         WidthInches = width;
         FlangeType = flangeType;
-        Value = value;
+        HumpCode = humpCode;
+        OffsetMm = offsetMm;
+        Value = BuildNormalized(diameter, width, flangeType, humpCode, offsetMm);
     }
 
     public static bool TryParse(string? input, out WheelRimDimension? result)
@@ -60,31 +82,40 @@ public sealed class WheelRimDimension : IEquatable<WheelRimDimension>, IComparab
 
         var trimmed = InputSanitization.SanitizeInput(input!).Trim();
 
-        decimal diameter, width;
-        string flange;
+        var normal = NormalPattern.Match(trimmed);
+        if (normal.Success && TryCreate(normal, out result)) return true;
 
-        var match = NormalPattern.Match(trimmed);
-        if (match.Success)
-        {
-            if (!TryParseDecimal(match.Groups[1].Value, out diameter)) return false;
-            if (!TryParseDecimal(match.Groups[2].Value, out width)) return false;
-            flange = match.Groups[3].Success ? match.Groups[3].Value.ToUpperInvariant() : "";
-        }
-        else
-        {
-            match = ReversedPattern.Match(trimmed);
-            if (!match.Success) return false;
+        var match = ReversedPattern.Match(trimmed);
+        if (!match.Success) return false;
+        if (normal.Success && !match.Groups["flange"].Success && !LooksLikeTruckRim(match)) return false;
+        if (match.Groups["dash"].Success && !match.Groups["flange"].Success) return false;
+        return TryCreate(match, out result);
+    }
 
-            if (!TryParseDecimal(match.Groups[1].Value, out width)) return false;
-            flange = match.Groups[2].Success ? match.Groups[2].Value.ToUpperInvariant() : "";
-            if (!TryParseDecimal(match.Groups[3].Value, out diameter)) return false;
-        }
+    private static bool LooksLikeTruckRim(Match match) =>
+        match.Groups["width"].Value.AsSpan().ContainsAny(".,") ||
+        (TryParseDecimal(match.Groups["diameter"].Value, out var diameter) && TruckRimDiameters.Contains(diameter));
 
+    private static bool TryCreate(Match match, out WheelRimDimension? result)
+    {
+        result = null;
+        if (!TryParseDecimal(match.Groups["diameter"].Value, out var diameter)) return false;
+        if (!TryParseDecimal(match.Groups["width"].Value, out var width)) return false;
         if (diameter < MinDiameter || diameter > MaxDiameter) return false;
         if (width < MinWidth || width > MaxWidth) return false;
 
-        var value = BuildNormalized(diameter, width, flange);
-        result = new WheelRimDimension(diameter, width, flange, value);
+        int? offset = null;
+        var offsetGroup = match.Groups["et"].Success ? match.Groups["et"] : match.Groups["dash"];
+        if (offsetGroup.Success)
+        {
+            var et = int.Parse(offsetGroup.Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+            if (et is < MinOffsetMm or > MaxOffsetMm) return false;
+            offset = et;
+        }
+
+        var flange = match.Groups["flange"].Success ? match.Groups["flange"].Value.ToUpperInvariant() : "";
+        var hump = match.Groups["hump"].Success ? match.Groups["hump"].Value.ToUpperInvariant() : null;
+        result = new WheelRimDimension(diameter, width, flange, hump, offset);
         return true;
     }
 
@@ -98,7 +129,7 @@ public sealed class WheelRimDimension : IEquatable<WheelRimDimension>, IComparab
     public static bool IsValid(string? input) => TryParse(input, out _);
 
     /// <summary>
-    /// Returns spaced display form, e.g. <c>18 x 7 J</c>.
+    /// Returns spaced display form, e.g. <c>18 x 7 J</c>, <c>15 x 6 J H2</c> or <c>16 x 6.5 J ET51</c>.
     /// Returns <see langword="null"/> when the input is invalid or empty.
     /// When <paramref name="fallbackToTrimmedInputWhenInvalid"/> is <see langword="true"/>,
     /// returns the trimmed original input instead of <see langword="null"/> for non-empty invalid input.
@@ -111,7 +142,7 @@ public sealed class WheelRimDimension : IEquatable<WheelRimDimension>, IComparab
                 : null;
 
     /// <summary>
-    /// Returns normalized compact form, e.g. <c>18x7J</c>.
+    /// Returns normalized compact form, e.g. <c>18x7J</c>, <c>15x6JH2</c> or <c>16x6.5J ET51</c>.
     /// Returns <see langword="null"/> when the input is invalid.
     /// When <paramref name="fallbackToTrimmedInputWhenInvalid"/> is <see langword="true"/>,
     /// returns the trimmed original input instead of <see langword="null"/> for non-empty invalid input (empty strings become <see langword="null"/>).
@@ -130,25 +161,27 @@ public sealed class WheelRimDimension : IEquatable<WheelRimDimension>, IComparab
     public static bool IsNormalized(string? input) =>
         input is not null && Normalize(input) == input;
 
-    /// <summary>Returns normalized compact form, e.g. <c>18x7J</c>.</summary>
+    /// <summary>Returns normalized compact form, e.g. <c>18x7J</c> or <c>16x6.5J ET51</c>.</summary>
     public string ToNormalizedString() => Value;
 
-    /// <summary>Returns spaced display form, e.g. <c>18 x 7 J</c>.</summary>
-    public override string ToString() => BuildFormatted(DiameterInches, WidthInches, FlangeType);
-
-    private static string BuildNormalized(decimal diameter, decimal width, string flange)
+    /// <summary>Returns spaced display form, e.g. <c>18 x 7 J</c> or <c>16 x 6.5 J ET51</c>.</summary>
+    public override string ToString()
     {
-        var d = FormatDecimal(diameter);
-        var w = FormatDecimal(width);
-        return flange.Length > 0 ? $"{d}x{w}{flange}" : $"{d}x{w}";
+        var parts = new List<string> { FormatDecimal(DiameterInches), "x", FormatDecimal(WidthInches) };
+        if (FlangeType.Length > 0) parts.Add(FlangeType);
+        if (HumpCode is not null) parts.Add(HumpCode);
+        if (OffsetMm is not null) parts.Add(FormatOffset(OffsetMm.Value));
+        return string.Join(' ', parts);
     }
 
-    private static string BuildFormatted(decimal diameter, decimal width, string flange)
+    private static string BuildNormalized(decimal diameter, decimal width, string flange, string? hump, int? offset)
     {
-        var d = FormatDecimal(diameter);
-        var w = FormatDecimal(width);
-        return flange.Length > 0 ? $"{d} x {w} {flange}" : $"{d} x {w}";
+        var core = $"{FormatDecimal(diameter)}x{FormatDecimal(width)}{flange}{hump}";
+        return offset is null ? core : $"{core} {FormatOffset(offset.Value)}";
     }
+
+    private static string FormatOffset(int offset) =>
+        FormattableString.Invariant($"ET{offset}");
 
     private static bool TryParseDecimal(string s, out decimal value)
     {
@@ -167,7 +200,7 @@ public sealed class WheelRimDimension : IEquatable<WheelRimDimension>, IComparab
     // --- Text scanning ---
 
     private static readonly Regex ScanPattern = new(
-        @"(?<!\w)\d{1,2}(?:[.,]\d{1,2})?\s*(?:JJ|JK|J|B|K|P|D)?\s*[xX×]\s*\d{1,2}(?:[.,]\d{1,2})?\s*(?:JJ|JK|J|B|K|P|D)?(?!\w)",
+        @"(?<!\w)\d{1,2}(?:[.,]\d{1,2})?\s*(?:JJ|JK|J|B|K|P|D)?\s*[xX×]\s*\d{1,2}(?:[.,]\d{1,2})?\s*(?:JJ|JK|J|B|K|P|D)?(?:H2|H)?(?:\s*ET\s*-?\d{1,3})?(?!\w)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     /// <summary>
@@ -204,7 +237,11 @@ public sealed class WheelRimDimension : IEquatable<WheelRimDimension>, IComparab
         if (c != 0) return c;
         c = WidthInches.CompareTo(other.WidthInches);
         if (c != 0) return c;
-        return string.Compare(FlangeType, other.FlangeType, StringComparison.Ordinal);
+        c = string.Compare(FlangeType, other.FlangeType, StringComparison.Ordinal);
+        if (c != 0) return c;
+        c = string.Compare(HumpCode, other.HumpCode, StringComparison.Ordinal);
+        if (c != 0) return c;
+        return Nullable.Compare(OffsetMm, other.OffsetMm);
     }
 
     public static bool operator <(WheelRimDimension left, WheelRimDimension right) => left.CompareTo(right) < 0;
@@ -214,8 +251,9 @@ public sealed class WheelRimDimension : IEquatable<WheelRimDimension>, IComparab
 
     public bool Equals(WheelRimDimension? other) =>
         other is not null && DiameterInches == other.DiameterInches &&
-        WidthInches == other.WidthInches && FlangeType == other.FlangeType;
+        WidthInches == other.WidthInches && FlangeType == other.FlangeType &&
+        HumpCode == other.HumpCode && OffsetMm == other.OffsetMm;
 
     public override bool Equals(object? obj) => obj is WheelRimDimension other && Equals(other);
-    public override int GetHashCode() => HashCode.Combine(DiameterInches, WidthInches, FlangeType);
+    public override int GetHashCode() => HashCode.Combine(DiameterInches, WidthInches, FlangeType, HumpCode, OffsetMm);
 }

@@ -15,6 +15,8 @@ namespace Buildi.Primitives.Product;
 /// HFCs (R134a, R404A, R410A, R452A, R507A, R513A), HFOs (R1234yf, R1234ze, R1233zd),
 /// natural refrigerants (R290 propane, R600a isobutane, R744 CO₂, R717 ammonia, R1270 propylene),
 /// and HFC/HFO blends.</para>
+/// <para>A trailing charge in parentheses, e.g. <c>R600a(20g)</c>, is ignored, and <c>R404</c> without the
+/// blend letter is read as <c>R-404A</c>.</para>
 /// <para>GWP values are 100-year AR5 (IPCC Fifth Assessment Report) figures used by the EU F-gas regulation.</para>
 /// <para>Sources:</para>
 /// <list type="bullet">
@@ -34,6 +36,10 @@ public sealed class Refrigerant : IEquatable<Refrigerant>, IComparable<Refrigera
         ]);
 
     private static readonly Lazy<Dictionary<string, Refrigerant>> Lookup = new(BuildLookup);
+
+    private static readonly Regex TrailingChargePattern = new(
+        @"\s*\([^()]*\)\s*$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     /// <summary>Broad chemical family classification for a refrigerant.</summary>
     public enum RefrigerantFamily
@@ -124,6 +130,7 @@ public sealed class Refrigerant : IEquatable<Refrigerant>, IComparable<Refrigera
         if (string.IsNullOrWhiteSpace(input)) return false;
 
         var trimmed = InputSanitization.SanitizeInput(input!).Trim();
+        trimmed = TrailingChargePattern.Replace(trimmed, "");
         var key = NormalizeLookupKey(trimmed);
         if (Lookup.Value.TryGetValue(key, out var fromDict))
         {
@@ -211,6 +218,7 @@ public sealed class Refrigerant : IEquatable<Refrigerant>, IComparable<Refrigera
         AddKey(d, R718, "H2O");
         AddKey(d, R1270, "Propylene");
         AddKey(d, R1270, "Propen");
+        AddKey(d, R404A, "R404");
 
         return d;
     }
