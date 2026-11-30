@@ -9,6 +9,141 @@ Non-breaking additions belong in [CHANGELOG.md](CHANGELOG.md) and the release no
 - One `### <short title>` heading per breaking change inside that version. Use as many sub-sections per change as you need: **What changed**, **Why**, **Migration**, **Examples**, etc.
 - Order versions from newest to oldest.
 
+## Breaking changes 0.25.0 - 0.26.0
+
+What is new in this version is listed in [CHANGELOG.md](CHANGELOG.md#0260---2026-11-30).
+
+### `FuelType` reads `Gas` as natural gas
+
+**Area:** `Buildi.Primitives.Vehicle`
+
+**What changed**
+
+`FuelType.Parse("Gas")` returns `FuelType.NaturalGas` (`CNG`). Before, it returned
+`FuelType.Petrol`, which followed the US meaning of "gas" but not how Swedish sources use the
+word.
+
+**Migration**
+
+Write `Bensin`, `Petrol` or `BE` for petrol. Data stored as `BE` after parsing `Gas` should be
+checked and corrected to `CNG`.
+
+### `Color` rejects colour combinations
+
+**Area:** `Buildi.Primitives.Product`
+
+**What changed**
+
+`Color.TryParse` returns `false` for combinations such as `Svart/Vit`, `Röd och vit` or
+`#000000/#FFFFFF`. In 0.25.0 it returned the first colour. The new `ColorCombination` type
+keeps every colour.
+
+**Migration**
+
+Use `ColorCombination` where values may hold more than one colour, and `Primary` when only
+the first colour is needed:
+
+```csharp
+if (ColorCombination.TryParse(input, out var combination))
+{
+    Color primary = combination!.Primary;
+}
+else if (Color.TryParse(input, out var color))
+{
+    // single colour
+}
+```
+
+### `Color.Format` and `ToString` follow the UI culture, and more colours are named
+
+**Area:** `Buildi.Primitives.Product`
+
+**What changed**
+
+- `Color.ToString()` and `Color.Format()` return the Swedish name (`röd`, `mörkgrå`) when
+  `PrimitivesDefaults.UICulture` is Swedish, and the English name otherwise. Before, they
+  always returned the English name. `Normalize()` still returns the hex code.
+- The new named colours `pearl white` (`#EAE6CA`), `anthracite` (`#293133`), `graphite`
+  (`#474A51`), `champagne` (`#F7E7CE`) and `bronze` (`#CD7F32`) mean that these hex codes now
+  format as names instead of as hex, and `NameEnglish` / `NameSwedish` are set for them.
+
+**Migration**
+
+Set `PrimitivesDefaults.UICulture` to an English culture, or read `NameEnglish`, when an
+English name is needed regardless of culture. Use `Normalize()` or `Hex` for a stable,
+culture-independent value.
+
+### `WheelRimDimension.WidthInches` is nullable
+
+**Area:** `Buildi.Primitives.Vehicle`
+
+**What changed**
+
+A rim diameter written on its own (`R17`, `17"`, `17 tum`) parses, with `WidthInches` set to
+`null`. `WidthInches` is now `decimal?`. Such a value normalizes to `R17`, displays as `17"`,
+masks as `R**` and sorts before sizes with a width.
+
+**Migration**
+
+Code that reads `WidthInches` must handle `null`:
+
+```csharp
+decimal width = rim.WidthInches ?? 0m;
+```
+
+### `MOPED` and `EU-moped` map to different vehicle types
+
+**Area:** `Buildi.Primitives.Vehicle`
+
+**What changed**
+
+- The register code `MOPED` (and `Moped`) maps to the new `SwedishVehicleType.Moped`, which
+  does not claim a class. Before, it mapped to `MopedClassI`.
+- `EU-moped` and `EU moped` map to `MopedClassI`, because an EU moped is a class I moped.
+  Before, they mapped to `MopedClassII`.
+- `MopedClassII.LocalizedName` is `Moped klass II` instead of `EU-moped`.
+- `SwedishVehicleType.All` has two more members (`TerrainTrailer` and `Moped`).
+
+**Migration**
+
+Treat `SwedishVehicleType.Moped` as "moped, class unknown". Stored `MR` codes that came from
+`MOPED` input are better re-parsed from the source value. `EU-M` is still `MopedClassII`.
+
+### `Twincharger` is no longer a drivetrain
+
+**Area:** `Buildi.Primitives.Vehicle`
+
+**What changed**
+
+`DrivetrainType.TryParse("Twincharger")` returns `false`. In 0.25.0 it returned `AllWheelDrive`.
+Twincharger is a Volkswagen engine type, not a drivetrain.
+
+**Migration**
+
+None, unless input relied on this alias. Read the drivetrain from another field.
+
+### `TireDimension` text scanning matches more of the text
+
+**Area:** `Buildi.Primitives.Vehicle`, `Buildi.Primitives.TextScanning`
+
+**What changed**
+
+`TireDimension` parses `ZR` sizes (`245/40ZR18`), the `P` and `LT` prefixes and trailing
+markings (`XL`, `RF`, `M+S`, `3PMSF`). The normalized and formatted forms of sizes that parsed
+in 0.25.0 are unchanged, but `FindCandidatesInText` and `TextScanner` now return:
+
+- longer candidates that include the markings (`205/55R16 91V XL` instead of
+  `205/55R16 91V`) and the prefix (`LT265/70R17` instead of `265/70R17`);
+- new candidates for `ZR` sizes, which were not found before.
+
+`MaskAll`, `RedactAll` and `ReplaceAll` therefore cover the markings and prefixes too.
+
+**Migration**
+
+Code that relies on candidate `StartIndex`, `Length` or `NormalizedForm` should expect the
+longer spans. Use `TireDimension.Equals`, which ignores the markings, the `Z` in `ZR` and the
+`P`/`LT` prefixes, to compare sizes.
+
 ## Breaking changes 0.24.0 - 0.25.0
 
 What is new in this version is listed in [CHANGELOG.md](CHANGELOG.md#0250---2026-11-30).

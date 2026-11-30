@@ -7,7 +7,7 @@ public class DrivetrainTypeTests
 {
     [Fact]
     public void All_HasExpectedCount() =>
-        Assert.Equal(3, DrivetrainType.All.Count);
+        Assert.Equal(4, DrivetrainType.All.Count);
 
     [Theory]
     [InlineData("AWD")]
@@ -122,4 +122,32 @@ public class DrivetrainTypeTests
     [Fact]
     public void Normalize_AcceptsFlerhjulsdrift() =>
         Assert.Equal(DrivetrainType.Awd.Value, DrivetrainType.Normalize("Flerhjulsdrift"));
+
+    [Theory]
+    [InlineData("2WD")]
+    [InlineData("2-WD")]
+    [InlineData("4x2")]
+    [InlineData("4 X 2")]
+    [InlineData("Tvåhjulsdrift")]
+    [InlineData("Tvåhjulsdriven")]
+    [InlineData("Two-wheel drive")]
+    public void TryParse_ResolvesTwoWheelDrive(string input)
+    {
+        Assert.True(DrivetrainType.TryParse(input, out var result));
+        Assert.Equal(DrivetrainType.TwoWheelDrive, result);
+        Assert.Equal(1, result!.DrivenAxleCount);
+        Assert.Equal("2WD", result.Value);
+    }
+
+    [Fact]
+    public void TryParse_StillMapsSidedTwoWheelDriveAndFourByFour()
+    {
+        Assert.Equal(DrivetrainType.Fwd, DrivetrainType.Parse("2WD front"));
+        Assert.Equal(DrivetrainType.Rwd, DrivetrainType.Parse("2WD rear"));
+        Assert.Equal(DrivetrainType.Awd, DrivetrainType.Parse("4x4"));
+    }
+
+    [Fact]
+    public void TryParse_RejectsTwincharger() =>
+        Assert.False(DrivetrainType.IsValid("Twincharger"));
 }

@@ -13,7 +13,7 @@ namespace Buildi.Primitives.Vehicle;
 /// <para>Captures the body styles in common use on the Swedish car market and on Swedish
 /// auction listings for heavy and commercial vehicles, with Swedish-language synonyms
 /// (<c>Kombi</c>, <c>Halvkombi</c>, <c>Cabriolet</c>, <c>Suvkombi</c>, <c>Husbil</c>,
-/// <c>Släp</c>, <c>Traktor</c>, <c>Tippbil</c>, <c>Bergsdumper</c>, <c>Lätt lastbil</c>,
+/// <c>Släp</c>, <c>Traktor</c>, <c>Tippbil</c>, <c>Tipp</c>, <c>Kranbil</c>, <c>Bergsdumper</c>, <c>Lätt lastbil</c>,
 /// <c>Terrängbil</c>) and English/American synonyms.</para>
 /// <para>Accepts the Transportstyrelsen vehicle register wording (<c>Stationsvagn kombivagn</c>,
 /// <c>Öppet</c>, <c>Täckt</c>, <c>Husvagn</c>, <c>Rullflaksväxlare/Krokarm</c>, ...). A detail the
@@ -88,6 +88,7 @@ public sealed class BodyType : IEquatable<BodyType>, IComparable<BodyType>
     public static readonly BodyType Tank = new("Tank", "Tank", "Tank");
     public static readonly BodyType Closed = new("Closed", "Closed body", "Täckt");
     public static readonly BodyType Other = new("Other", "Other", "Övrigt");
+    public static readonly BodyType Crane = new("Crane", "Crane truck", "Kranbil");
 
     /// <summary>All predefined body types.</summary>
     public static IReadOnlyList<BodyType> All { get; } =
@@ -96,7 +97,7 @@ public sealed class BodyType : IEquatable<BodyType>, IComparable<BodyType>
         Mpv, Minivan, Van, Pickup, Truck, LightTruck, Bus, Microcar, Limousine, Targa,
         Trailer, Motorhome, Tractor, Tipper, Dumper, OffRoad,
         Caravan, Motorcycle, RecoveryVehicle, Forwarder, WorkPlatform, TractorUnit, Flatbed,
-        HookLift, ContainerChassis, Tank, Closed, Other
+        HookLift, ContainerChassis, Tank, Closed, Other, Crane
     ];
 
     private static readonly Regex DetailSuffixPattern = new(
@@ -268,6 +269,10 @@ public sealed class BodyType : IEquatable<BodyType>, IComparable<BodyType>
         AddKey(d, Tractor, "Jordbrukstraktor");
 
         AddKey(d, Tipper, "Tippbil");
+        AddKey(d, Tipper, "Tipp");
+        AddKey(d, Crane, "Kran");
+        AddKey(d, Crane, "Kranlastbil");
+        AddKey(d, Crane, "Crane");
         AddKey(d, Tipper, "Tipper truck");
         AddKey(d, Tipper, "Dump truck");
         AddKey(d, Tipper, "Tipplastbil");

@@ -227,4 +227,10 @@ public class TransmissionTypeTests
     [InlineData("Automat/tillsats", "Automatic")]
     public void Normalize_AcceptsVehicleRegisterWording(string input, string expected) =>
         Assert.Equal(expected, TransmissionType.Normalize(input));
+
+    [Theory]
+    [InlineData("Halvautomat")]
+    [InlineData("HALVAUTOMAT")]
+    public void TryParse_ResolvesHalvautomat(string input) =>
+        Assert.Equal(TransmissionType.SemiAutomatic, TransmissionType.Parse(input));
 }

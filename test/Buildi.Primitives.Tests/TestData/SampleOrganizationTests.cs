@@ -175,6 +175,15 @@ public class SampleOrganizationTests
     }
 
     [Fact]
+    public void PerType_VehicleMakeSamples_AreAccessible()
+    {
+        Assert.Equal("Volvo", SampleData.Vehicle.VehicleMakeSampleData.Volvo.Value);
+        Assert.Equal("Mercedes-Benz", SampleData.Vehicle.VehicleMakeSampleData.MercedesBenz.Value);
+        Assert.Equal("BMW", SampleData.Vehicle.VehicleMakeSampleData.Bmw.Value);
+        Assert.True(SampleData.Vehicle.VehicleMakeSampleData.All.Count >= 4);
+    }
+
+    [Fact]
     public void Myndigheter_AreAccessible()
     {
         Assert.NotNull(SampleOrganizations.Skatteverket);

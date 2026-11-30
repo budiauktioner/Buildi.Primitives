@@ -4,6 +4,65 @@ What is new in each version of `Buildi.Primitives`. Breaking changes are describ
 with migration steps, in [BREAKING_CHANGES.md](BREAKING_CHANGES.md). Versions before 0.25.0 are
 listed in the [GitHub releases](https://github.com/budiauktioner/Buildi.Primitives/releases).
 
+## [0.26.0] - 2026-11-30
+
+Accepts the vehicle and colour wording reported in
+[issue #15](https://github.com/budiauktioner/Buildi.Primitives/issues/15). The TypeScript port
+tracks this release as `@budiauktioner/buildi-primitives` 0.7.0.
+
+### Added
+
+- `ColorCombination` (`färgkombination`), e.g. `Svart/Vit`, `Röd och vit` or `blue & white`,
+  with `Colors` and `Primary`. Normalized `#000000/#FFFFFF`, displayed `black/white` or
+  `svart/vit` depending on the UI culture.
+- `FuelCombination` (`bränslekombination`), e.g. `Bensin/Etanol`, `El + Bensin` or `BE/CNG`,
+  with `Fuels`. Normalized as register codes (`BE/ET`), displayed per culture.
+- `AxleConfiguration` (`axelkonfiguration`), e.g. `6x4`, `8x4`, `6x2*4` or `6x2/4`, with
+  `WheelPositions`, `DrivenPositions` and `SteeredPositions`.
+- `CalendarDate` (`datum`), e.g. `2024-05-12`, `2024/05/12` or `20240512`, wrapping `DateOnly`,
+  with `Validate()`.
+- `ChassisNumber` (`chassinummer`), a lenient chassis or serial number for older vehicles,
+  trailers and machines, with `IsVin` and `Validate()`.
+- `SwedishInspectionOutcome` (`besiktningsresultat`): `GODK`, `PÅPEK`, `UAG`, `UGK`, `KBES`
+  and `AVBR`, with `IsApproved`, `IsDrivingBan` and `RequiresReinspection`.
+- `VehicleMake` (`fordonsmärke`), which title-cases register makes (`VOLVO` → `Volvo`), keeps
+  acronyms (`BMW`, `MAN`, `DAF`) and canonicalizes known spellings (`MERCEDES-BENZ` →
+  `Mercedes-Benz`, `SKODA` → `Škoda`), with `IsKnown` and sample data.
+- `ColorFinish` and `Color.Finish`: `metallic`/`metallik`, `pärlemor`/`pearl` and `matt`/`matte`
+  after a colour, e.g. `Mörkgrå metallic`. The colour stays the base colour.
+- Colours `pärlvit`, `antracit`, `grafit`, `champagne` and `brons`, and the `lj` abbreviation
+  (`Ljgrå`, `Ljblå`).
+- `TireDimension`: `ZR` sizes (`HasZSpeedRating`), the US prefixes `P` and `LT` (`ServiceType`,
+  `TireServiceType`), trailing `XL`/`RF`/`Reinforced`, `M+S`/`M&S`/`M/S` and `3PMSF`
+  (`IsReinforced`, `IsMudAndSnow`, `IsSevereSnowRated`), and small-wheel sizes such as
+  `4.80/4.00-8` (`TireSizeNotation.SmallWheel`, `AlternateWidthInches`).
+- `WheelRimDimension`: inch marks and `tum` (`17"x7"`, `17 tum x 7,5`) and a diameter on its own
+  (`R17`, `17"`).
+- `SwedishVehicleType.TerrainTrailer` (`TGSL`) and `SwedishVehicleType.Moped` (`MOPED`).
+- `BodyType.Crane` (`Kran`, `Kranbil`, `Kranlastbil`) and `DrivetrainType.TwoWheelDrive`
+  (`2WD`, `4x2`, `Tvåhjulsdrift`).
+- `EuroEmissionClass.TryParse(input, strict, out result)` and `IsValid(input, strict)`. Strict
+  mode rejects miljöklass wording such as `2005`, `2008`, `EEV` and `El`.
+
+### Changed
+
+- New aliases: `BodyType` (`Tipp`), `SuspensionType` (`Bladfjädring`), `TransmissionType`
+  (`Halvautomat`).
+- `Count` accepts `plats`, `platser`, `sittplatser` and `seats`, so `5 platser` is 5.
+- `YearMonth` accepts the compact forms `202405` and `20240512` (years 1900–2099); the day is
+  validated, then dropped.
+- `Color` rejects combinations (use `ColorCombination`), and `Format`/`ToString` follow the UI
+  culture.
+- `FuelType` reads `Gas` as natural gas.
+- `MOPED` maps to `SwedishVehicleType.Moped` and `EU-moped` to `MopedClassI`.
+- `WheelRimDimension.WidthInches` is nullable.
+- `TextScanner` finds `ZR` tire sizes and includes tire prefixes and markings in the match.
+
+### Fixed
+
+- `DrivetrainType` read `Twincharger`, a Volkswagen engine type, as all-wheel drive.
+- `MopedClassII.LocalizedName` was `EU-moped`; it is `Moped klass II`.
+
 ## [0.25.0] - 2026-11-30
 
 Accepts the Swedish vehicle register and catalogue wording reported in

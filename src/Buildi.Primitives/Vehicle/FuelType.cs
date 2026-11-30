@@ -177,7 +177,6 @@ public sealed class FuelType : IEquatable<FuelType>, IComparable<FuelType>
         }
 
         AddKey(d, Petrol, "Gasoline");
-        AddKey(d, Petrol, "Gas");
         AddKey(d, Petrol, "Blyfri");
         AddKey(d, Petrol, "Blyfri bensin");
         AddKey(d, Petrol, "95");
@@ -199,6 +198,8 @@ public sealed class FuelType : IEquatable<FuelType>, IComparable<FuelType>
 
         AddKey(d, NaturalGas, "Compressed Natural Gas");
         AddKey(d, NaturalGas, "Fordonsgas");
+        // In Swedish vehicle data "gas" means fordonsgas, not American "gas" for petrol.
+        AddKey(d, NaturalGas, "Gas");
         AddKey(d, NaturalGas, "LNG");
         AddKey(d, NaturalGas, "Flytande naturgas");
         AddKey(d, NaturalGas, "Liquefied natural gas");

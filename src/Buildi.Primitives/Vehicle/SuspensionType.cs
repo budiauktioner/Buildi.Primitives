@@ -159,6 +159,8 @@ public sealed class SuspensionType : IEquatable<SuspensionType>, IComparable<Sus
         AddKey(d, LeafSpring, "Leaf-spring");
         AddKey(d, LeafSpring, "Bladfjäder");
         AddKey(d, LeafSpring, "Blad");
+        AddKey(d, LeafSpring, "Bladfjädring");
+        AddKey(d, LeafSpring, "Bladfjädrar");
         AddKey(d, Air, "Air spring");
         AddKey(d, Air, "Pneumatic");
         AddKey(d, Air, "Luftfjäder");

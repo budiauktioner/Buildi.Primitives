@@ -447,4 +447,112 @@ public class TireDimensionTests
             Assert.False(TireDimension.IsValid(core + new string(' ', 3000) + "x"));
         Assert.True(sw.ElapsedMilliseconds < 1000, $"took {sw.ElapsedMilliseconds} ms");
     }
+
+    [Theory]
+    [InlineData("205/55ZR16", "205/55ZR16", "205/55 ZR 16")]
+    [InlineData("205/55 ZR 16 91W", "205/55ZR16 91W", "205/55 ZR 16 91W")]
+    [InlineData("245/40zr18 97Y XL", "245/40ZR18 97Y XL", "245/40 ZR 18 97Y XL")]
+    public void TryParse_ReadsZrMarking(string input, string normalized, string formatted)
+    {
+        var tire = TireDimension.Parse(input);
+        Assert.True(tire.HasZSpeedRating);
+        Assert.Equal('R', tire.Construction);
+        Assert.Equal(normalized, tire.Value);
+        Assert.Equal(formatted, tire.ToString());
+        Assert.True(TireDimension.IsNormalized(normalized));
+    }
+
+    [Theory]
+    [InlineData("205/55R16 91V XL", "205/55R16 91V XL", true, false, false)]
+    [InlineData("205/55R16 91V RF", "205/55R16 91V XL", true, false, false)]
+    [InlineData("205/55R16 91V Reinforced", "205/55R16 91V XL", true, false, false)]
+    [InlineData("205/55R16 91H M+S", "205/55R16 91H M+S", false, true, false)]
+    [InlineData("205/55R16 91H M&S", "205/55R16 91H M+S", false, true, false)]
+    [InlineData("205/55R16 M/S", "205/55R16 M+S", false, true, false)]
+    [InlineData("205/55R16 94H XL M+S 3PMSF", "205/55R16 94H XL M+S 3PMSF", true, true, true)]
+    [InlineData("205/55R16 xl", "205/55R16 XL", true, false, false)]
+    [InlineData("185R14C 102/100Q M+S", "185R14C 102/100Q M+S", false, true, false)]
+    public void TryParse_ReadsTrailingFlags(string input, string normalized, bool reinforced, bool mudAndSnow, bool severeSnow)
+    {
+        var tire = TireDimension.Parse(input);
+        Assert.Equal(reinforced, tire.IsReinforced);
+        Assert.Equal(mudAndSnow, tire.IsMudAndSnow);
+        Assert.Equal(severeSnow, tire.IsSevereSnowRated);
+        Assert.Equal(normalized, tire.Value);
+    }
+
+    [Theory]
+    [InlineData("LT265/70R17", TireServiceType.LightTruck, "LT265/70R17", "LT265/70 R 17")]
+    [InlineData("lt265/70r17 121/118S", TireServiceType.LightTruck, "LT265/70R17 121/118S", "LT265/70 R 17 121/118S")]
+    [InlineData("P215/65R15 95H", TireServiceType.Passenger, "P215/65R15 95H", "P215/65 R 15 95H")]
+    [InlineData("LT31x10.50R15", TireServiceType.LightTruck, "LT31x10.50R15", "LT31x10.50 R 15")]
+    [InlineData("205/55R16", TireServiceType.Unknown, "205/55R16", "205/55 R 16")]
+    public void TryParse_ReadsServicePrefix(string input, TireServiceType service, string normalized, string formatted)
+    {
+        var tire = TireDimension.Parse(input);
+        Assert.Equal(service, tire.ServiceType);
+        Assert.Equal(normalized, tire.Value);
+        Assert.Equal(formatted, tire.ToString());
+    }
+
+    [Theory]
+    [InlineData("P31x10.50R15")]
+    [InlineData("X205/55R16")]
+    [InlineData("205/55ZD16")]
+    [InlineData("205/55R16 XX")]
+    [InlineData("4.00/4.80-8")]
+    [InlineData("4.80/4.00-3")]
+    [InlineData("4.80/4.00-14")]
+    public void IsValid_ReturnsFalse_ForInvalidMarkingsAndSmallWheelSizes(string input) =>
+        Assert.False(TireDimension.IsValid(input));
+
+    [Theory]
+    [InlineData("4.80/4.00-8", 4.80, 4.00, 8, "4.80/4.00-8")]
+    [InlineData("4,10/3,50-4", 4.10, 3.50, 4, "4.10/3.50-4")]
+    [InlineData("4.80/4.00 - 8 4PR", 0, 0, 0, null)]
+    [InlineData("5.70/5.00-8 70M", 5.70, 5.00, 8, "5.70/5.00-8 70M")]
+    public void TryParse_ReadsSmallWheelSizes(string input, decimal width, decimal alternate, decimal rim, string? normalized)
+    {
+        if (normalized is null)
+        {
+            Assert.False(TireDimension.IsValid(input));
+            return;
+        }
+        var tire = TireDimension.Parse(input);
+        Assert.Equal(TireSizeNotation.SmallWheel, tire.Notation);
+        Assert.Equal(width, tire.WidthInches);
+        Assert.Equal(alternate, tire.AlternateWidthInches);
+        Assert.Equal(rim, tire.RimDiameterInches);
+        Assert.Equal('D', tire.Construction);
+        Assert.Equal(normalized, tire.Value);
+        Assert.Equal(normalized, tire.ToString());
+        Assert.Equal("****/****-*", TireDimension.Parse("4.80/4.00-8").ToMaskedString());
+    }
+
+    [Fact]
+    public void Equality_IgnoresMarkings()
+    {
+        Assert.Equal(TireDimension.Parse("205/55R16"), TireDimension.Parse("205/55ZR16 91W XL"));
+        Assert.Equal(TireDimension.Parse("265/70R17"), TireDimension.Parse("LT265/70R17"));
+    }
+
+    [Fact]
+    public void ToMaskedString_KeepsMarkingLettersInCore() =>
+        Assert.Equal("LT***/**ZR**************", TireDimension.Parse("LT265/70ZR17 121S XL M+S").ToMaskedString());
+
+    [Fact]
+    public void FindCandidatesInText_FindsZrPrefixesAndFlags()
+    {
+        var found = TireDimension.FindCandidatesInText(
+            "Sommardäck 225/45ZR17 94W XL, vinterdäck 205/55R16 91H M+S och LT265/70R17 till pickupen.");
+        Assert.Equal(["225/45ZR17 94W XL", "205/55R16 91H M+S", "LT265/70R17"], found.Select(c => c.NormalizedForm));
+        Assert.All(found, c => Assert.Equal(TextMatchConfidence.High, c.Confidence));
+    }
+
+    [Fact]
+    public void FindCandidatesInText_DoesNotTakePrefixFromWord()
+    {
+        var found = TireDimension.FindCandidatesInText("ALT265/70R17");
+        Assert.Equal(["265/70R17"], found.Select(c => c.NormalizedForm));
+    }
 }

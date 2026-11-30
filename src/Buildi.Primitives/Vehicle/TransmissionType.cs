@@ -204,6 +204,7 @@ public sealed class TransmissionType : IEquatable<TransmissionType>, IComparable
         AddKey(d, SemiAutomatic, "HALVAUTOMATISK");
         AddKey(d, SemiAutomatic, "Semi-automatic");
         AddKey(d, SemiAutomatic, "Semi-automat");
+        AddKey(d, SemiAutomatic, "Halvautomat");
         AddKey(d, SemiAutomatic, "Halvautomatväxlad");
         AddKey(d, SemiAutomatic, "Automated manual");
 

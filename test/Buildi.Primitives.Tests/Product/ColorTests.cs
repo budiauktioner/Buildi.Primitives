@@ -1,10 +1,16 @@
+using System.Globalization;
 using Buildi.Primitives.Product;
 using Buildi.Primitives.TextScanning;
 
 namespace Buildi.Primitives.Tests.Product;
 
-public class ColorTests
+[Collection("CultureSensitive")]
+public class ColorTests : IDisposable
 {
+    public ColorTests() => PrimitivesDefaults.UICulture = CultureInfo.GetCultureInfo("en-US");
+
+    public void Dispose() => PrimitivesDefaults.Reset();
+
     [Theory]
     [InlineData("red", 255, 0, 0, "red", "röd")]
     [InlineData("Röd", 255, 0, 0, "red", "röd")]
@@ -515,21 +521,75 @@ public class ColorTests
     }
 
     [Theory]
-    [InlineData("Svart/Vit", "#000000")]
-    [InlineData("Svart och vit", "#000000")]
-    [InlineData("blue and white", "#0000FF")]
-    [InlineData("Röd / Svart", "#FF0000")]
-    public void TryParse_ReturnsFirstColor_ForCombinations(string input, string expectedHex)
-    {
-        Assert.True(Color.TryParse(input, out var color));
-        Assert.Equal(expectedHex, color!.Hex);
-    }
-
-    [Theory]
     [InlineData("Flerfärgad")]
     [InlineData("Okänd")]
     [InlineData("Svart/Okänd")]
     [InlineData("Svart/")]
+    [InlineData("Svart/Vit")]
+    [InlineData("Svart / Vit")]
+    [InlineData("Svart och vit")]
+    [InlineData("Svart-vit")]
+    [InlineData("blue and white")]
+    [InlineData("Grå metallic metallic")]
+    [InlineData("metallic")]
     public void IsValid_ReturnsFalse_ForUnknownOrMultiColor(string input) =>
         Assert.False(Color.IsValid(input));
+
+    [Theory]
+    [InlineData("Mörkgrå metallic", "#4D4D4D", ColorFinish.Metallic, "dark grey metallic", "mörkgrå metallic")]
+    [InlineData("Svart Metallic", "#000000", ColorFinish.Metallic, "black metallic", "svart metallic")]
+    [InlineData("Vit pärlemor", "#FFFFFF", ColorFinish.Pearl, "white pearl", "vit pärlemor")]
+    [InlineData("Grå matt", "#808080", ColorFinish.Matte, "grey matte", "grå matt")]
+    [InlineData("Blå metallik", "#0000FF", ColorFinish.Metallic, "blue metallic", "blå metallic")]
+    public void TryParse_ReadsFinishSuffix(string input, string hex, ColorFinish finish, string english, string swedish)
+    {
+        var color = Color.Parse(input);
+        Assert.Equal(hex, color.Hex);
+        Assert.Equal(finish, color.Finish);
+        Assert.Equal(english, color.ToString());
+        Assert.Equal(hex, Color.Normalize(input));
+        Assert.Equal(Color.Parse(hex), color);
+        PrimitivesDefaults.UICulture = CultureInfo.GetCultureInfo("sv-SE");
+        Assert.Equal(swedish, Color.Format(input));
+    }
+
+    [Fact]
+    public void TryParse_PlainColor_HasNoFinish() =>
+        Assert.Equal(ColorFinish.Unknown, Color.Parse("Röd").Finish);
+
+    [Theory]
+    [InlineData("Pärlvit", "#EAE6CA", "pearl white", "pärlvit")]
+    [InlineData("Antracit", "#293133", "anthracite", "antracit")]
+    [InlineData("Grafit", "#474A51", "graphite", "grafit")]
+    [InlineData("Champagne", "#F7E7CE", "champagne", "champagne")]
+    [InlineData("Brons", "#CD7F32", "bronze", "brons")]
+    [InlineData("bronze", "#CD7F32", "bronze", "brons")]
+    public void TryParse_ResolvesVehicleColorNames(string input, string hex, string english, string swedish)
+    {
+        var color = Color.Parse(input);
+        Assert.Equal(hex, color.Hex);
+        Assert.Equal(english, color.NameEnglish);
+        Assert.Equal(swedish, color.NameSwedish);
+    }
+
+    [Theory]
+    [InlineData("Ljgrå", "ljusgrå")]
+    [InlineData("LJGRÅ", "ljusgrå")]
+    [InlineData("Ljblå", "ljusblå")]
+    public void TryParse_ResolvesLjAbbreviation(string input, string swedish)
+    {
+        Assert.Equal(swedish, Color.Parse(input).NameSwedish);
+        Assert.Equal(Color.Parse(swedish), Color.Parse(input));
+    }
+
+    [Fact]
+    public void Format_FollowsUiCulture()
+    {
+        Assert.Equal("dark grey", Color.Format("Mörkgrå"));
+        Assert.Equal("#102030", Color.Format("#102030"));
+        PrimitivesDefaults.UICulture = CultureInfo.GetCultureInfo("sv-SE");
+        Assert.Equal("mörkgrå", Color.Format("Mörkgrå"));
+        Assert.Equal("röd", Color.Parse("red").ToString());
+        Assert.Equal("#102030", Color.Format("#102030"));
+    }
 }

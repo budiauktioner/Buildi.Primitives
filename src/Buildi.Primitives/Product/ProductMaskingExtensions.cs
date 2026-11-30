@@ -24,6 +24,12 @@ public static class ProductMaskingExtensions
         new string(MaskChar, gtin.Digits.Length);
 
     /// <summary>
+    /// Returns a masked color combination, one masked hex per color, e.g. <c>#000000/#FFFFFF</c> → <c>#******/#******</c>.
+    /// </summary>
+    public static string ToMaskedString(this ColorCombination combination) =>
+        string.Join('/', combination.Colors.Select(c => c.ToMaskedString()));
+
+    /// <summary>
     /// Returns a masked IP rating, e.g. <c>IP65</c> → <c>IP**</c>.
     /// </summary>
     public static string ToMaskedString(this IpRating ip) =>

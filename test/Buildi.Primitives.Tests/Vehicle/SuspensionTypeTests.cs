@@ -125,4 +125,10 @@ public class SuspensionTypeTests
     [InlineData("Luft/Blad")]
     public void Normalize_AcceptsMixedLeafAir(string input) =>
         Assert.Equal(SuspensionType.AirLeaf.Value, SuspensionType.Normalize(input));
+
+    [Theory]
+    [InlineData("Bladfjädring")]
+    [InlineData("bladfjädrar")]
+    public void TryParse_ResolvesLeafSpringWording(string input) =>
+        Assert.Equal(SuspensionType.LeafSpring, SuspensionType.Parse(input));
 }

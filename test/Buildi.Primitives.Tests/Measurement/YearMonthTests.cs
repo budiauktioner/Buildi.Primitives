@@ -127,4 +127,24 @@ public class YearMonthTests
     [Fact]
     public void Format_WithFallback_TrimsInvalidInput() =>
         Assert.Equal("nope", YearMonth.Format(" nope ", fallbackToTrimmedInputWhenInvalid: true));
+
+    [Theory]
+    [InlineData("202405", "2024-05")]
+    [InlineData("20240512", "2024-05")]
+    [InlineData(" 20240229 ", "2024-02")]
+    public void TryParse_AcceptsCompactForms(string input, string expected) =>
+        Assert.Equal(expected, YearMonth.Normalize(input));
+
+    [Theory]
+    [InlineData("202413")]
+    [InlineData("202400")]
+    [InlineData("20230229")]
+    [InlineData("20240532")]
+    [InlineData("2024051")]
+    [InlineData("2024051200")]
+    [InlineData("990807")]
+    [InlineData("400001")]
+    [InlineData("21000101")]
+    public void IsValid_ReturnsFalse_ForInvalidCompactForms(string input) =>
+        Assert.False(YearMonth.IsValid(input));
 }
