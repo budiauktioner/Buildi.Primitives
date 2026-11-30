@@ -151,6 +151,8 @@ public sealed class TransmissionType : IEquatable<TransmissionType>, IComparable
         AddKey(d, Manual, "M/T");
         AddKey(d, Manual, "Manuell växellåda");
         AddKey(d, Manual, "Handväxlad");
+        AddKey(d, Manual, "Manuell/tillsats");
+        AddKey(d, Automatic, "Automat/tillsats");
         AddKey(d, Manual, "Handväxel");
         AddKey(d, Manual, "Manuell/Manual");
         AddKey(d, Manual, "Stick");

@@ -23,9 +23,9 @@ public class EmissionRateTests
     [InlineData("")]
     [InlineData(" ")]
     [InlineData("invalid")]
-    [InlineData("0 g/km")]
     [InlineData("-5 g/km")]
-    [InlineData("0")]
+    [InlineData("-0 g/km")]
+    [InlineData("-0")]
     public void IsValid_ReturnsFalse_ForInvalidInputs(string? input)
     {
         Assert.False(EmissionRate.IsValid(input));
@@ -100,7 +100,7 @@ public class EmissionRateTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData(" ")]
-    [InlineData("0 g/km")]
+    [InlineData("-1 g/km")]
     public void TryParse_ReturnsNull_ForInvalidInput(string? input)
     {
         var ok = EmissionRate.TryParse(input, out var er);
@@ -201,11 +201,21 @@ public class EmissionRateTests
     }
 
     [Fact]
-    public void FactoryMethods_ThrowForNonPositive()
+    public void FactoryMethods_ThrowForNegative()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => EmissionRate.FromGramsPerKm(0));
         Assert.Throws<ArgumentOutOfRangeException>(() => EmissionRate.FromGramsPerKm(-1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => EmissionRate.FromMilligramsPerKm(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => EmissionRate.FromMilligramsPerKm(-1));
+    }
+
+    [Theory]
+    [InlineData("0 mg/km", "0 mg/km")]
+    [InlineData("0 g/km", "0 g/km")]
+    [InlineData("0", "0 g/km")]
+    public void TryParse_AcceptsZeroEmissions(string input, string expected)
+    {
+        Assert.True(EmissionRate.TryParse(input, out var er));
+        Assert.Equal(0m, er!.GramsPerKm);
+        Assert.Equal(expected, er.Value);
     }
 
     [Fact]

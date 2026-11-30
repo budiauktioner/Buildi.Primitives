@@ -119,4 +119,10 @@ public class SuspensionTypeTests
         Assert.Equal("Suspension Type", SuspensionType.TypeInfo.EnglishName);
         Assert.Equal("Fjädring", SuspensionType.TypeInfo.LocalizedName);
     }
+
+    [Theory]
+    [InlineData("Blad/Luft")]
+    [InlineData("Luft/Blad")]
+    public void Normalize_AcceptsMixedLeafAir(string input) =>
+        Assert.Equal(SuspensionType.AirLeaf.Value, SuspensionType.Normalize(input));
 }

@@ -48,14 +48,14 @@ public sealed class EmissionRate : IEquatable<EmissionRate>, IComparable<Emissio
     /// <summary>Creates an <see cref="EmissionRate"/> from grams per kilometer, e.g. <c>FromGramsPerKm(221m)</c>.</summary>
     public static EmissionRate FromGramsPerKm(decimal value)
     {
-        if (value <= 0) throw new ArgumentOutOfRangeException(nameof(value), "Value must be positive.");
+        if (value < 0) throw new ArgumentOutOfRangeException(nameof(value), "Value must not be negative.");
         return new EmissionRate(value, $"{FormatDecimal(value)} g/km");
     }
 
     /// <summary>Creates an <see cref="EmissionRate"/> from milligrams per kilometer, e.g. <c>FromMilligramsPerKm(95.7m)</c>.</summary>
     public static EmissionRate FromMilligramsPerKm(decimal value)
     {
-        if (value <= 0) throw new ArgumentOutOfRangeException(nameof(value), "Value must be positive.");
+        if (value < 0) throw new ArgumentOutOfRangeException(nameof(value), "Value must not be negative.");
         return new EmissionRate(value / 1000m, $"{FormatDecimal(value)} mg/km");
     }
 
@@ -70,7 +70,7 @@ public sealed class EmissionRate : IEquatable<EmissionRate>, IComparable<Emissio
         if (match.Success)
         {
             if (!MeasurementUnitParser.TryParseNumberOnly(match.Groups["num"].Value, out var num)) return false;
-            if (num <= 0) return false;
+            if (IsNegative(match.Groups["num"].Value, num)) return false;
 
             var unit = match.Groups["unit"].Value.ToLowerInvariant();
             decimal gramsPerKm;
@@ -104,13 +104,16 @@ public sealed class EmissionRate : IEquatable<EmissionRate>, IComparable<Emissio
 
         if (MeasurementUnitParser.TryParseNumberOnly(trimmed, out var bare))
         {
-            if (bare <= 0) return false;
+            if (IsNegative(trimmed, bare)) return false;
             result = new EmissionRate(bare, $"{FormatDecimal(bare)} g/km");
             return true;
         }
 
         return false;
     }
+
+    private static bool IsNegative(string text, decimal value) =>
+        value < 0 || text.TrimStart().StartsWith('-') || text.TrimStart().StartsWith('\u2212');
 
     public static EmissionRate Parse(string input)
     {

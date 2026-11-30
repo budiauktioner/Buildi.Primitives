@@ -96,4 +96,8 @@ public class DisplayPanelTypeTests
         Assert.Equal("Display Panel Type", DisplayPanelType.TypeInfo.EnglishName);
         Assert.Equal("Skärmpaneltyp", DisplayPanelType.TypeInfo.LocalizedName);
     }
+
+    [Fact]
+    public void Parse_MapsLedToLcd() =>
+        Assert.Same(DisplayPanelType.Lcd, DisplayPanelType.Parse("LED"));
 }

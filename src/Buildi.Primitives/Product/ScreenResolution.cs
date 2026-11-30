@@ -199,6 +199,7 @@ public sealed class ScreenResolution : IEquatable<ScreenResolution>, IComparable
         Add(3840, 2160, "4K", "UHD", "2160p");
         Add(7680, 4320, "8K", "4320p");
         Add(2560, 1600, "WQXGA");
+        Add(3200, 1800, "WQXGA+");
         Add(3440, 1440, "UWQHD");
         return d;
     }

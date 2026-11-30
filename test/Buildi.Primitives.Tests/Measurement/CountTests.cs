@@ -187,4 +187,21 @@ public class CountTests
         Assert.Equal("Antal", Count.TypeInfo.LocalizedName);
         Assert.Equal("🔢", Count.TypeInfo.Emoji);
     }
+
+    [Theory]
+    [InlineData("1 st + förare", 1)]
+    [InlineData("4 st + förare", 4)]
+    [InlineData("2+förare", 2)]
+    public void TryParse_AcceptsPassengerCountPlusDriver(string input, int expected)
+    {
+        Assert.True(Count.TryParse(input, out var count));
+        Assert.Equal(expected, count!.Value);
+    }
+
+    [Theory]
+    [InlineData("flera")]
+    [InlineData("1 st + passagerare")]
+    [InlineData("+ förare")]
+    public void IsValid_ReturnsFalse_ForQuantityWordsAndUnknownSuffixes(string input) =>
+        Assert.False(Count.IsValid(input));
 }

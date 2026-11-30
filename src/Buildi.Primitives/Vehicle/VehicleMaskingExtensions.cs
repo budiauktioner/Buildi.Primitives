@@ -52,40 +52,51 @@ public static class VehicleMaskingExtensions
         $"{new string(MaskChar, bp.BoltCount.ToString().Length)} x {new string(MaskChar, bp.PitchCircleDiameter.ToString(System.Globalization.CultureInfo.InvariantCulture).Length)}";
 
     /// <summary>
-    /// Returns a masked tire dimension with construction letter and commercial <c>C</c> visible,
-    /// e.g. <c>205/55R16</c> → <c>***/**R**</c>, <c>385/65R22.5</c> → <c>***/**R****</c>.
+    /// Returns a masked tire dimension with separators, construction letter and commercial <c>C</c> visible,
+    /// e.g. <c>205/55R16</c> → <c>***/**R**</c>, <c>385/65R22.5</c> → <c>***/**R****</c>,
+    /// <c>11.00-28</c> → <c>*****-**</c>, <c>25x8-12</c> → <c>**x*-**</c>.
     /// Load-related suffixes (load index, dual load, speed rating) are fully masked.
     /// </summary>
     public static string ToMaskedString(this TireDimension dimension)
     {
-        var rimMaskLen = dimension.RimDiameterInches % 1 == 0 ? 2 : 4;
-        var core = $"{new string(MaskChar, 3)}/{new string(MaskChar, 2)}{dimension.Construction}{new string(MaskChar, rimMaskLen)}";
-        if (dimension.IsCommercial) core += "C";
-        if (dimension.LoadIndex is null) return core;
-        var loadPart = dimension.DualLoadIndex.HasValue
-            ? $"{dimension.LoadIndex}/{dimension.DualLoadIndex}"
-            : $"{dimension.LoadIndex}";
-        if (dimension.SpeedRating.HasValue) loadPart += dimension.SpeedRating.Value;
-        var suffix = $" {loadPart}";
-        return $"{core}{new string(MaskChar, suffix.Length)}";
+        var value = dimension.Value;
+        var coreLength = value.IndexOf(' ') is var space and >= 0 ? space : value.Length;
+        var chars = value.ToCharArray();
+        for (var i = 0; i < chars.Length; i++)
+        {
+            if (i >= coreLength || char.IsDigit(chars[i]) || chars[i] == '.')
+                chars[i] = MaskChar;
+        }
+        return new string(chars);
     }
 
     /// <summary>
-    /// Returns a masked wheel rim dimension, e.g. <c>18 x 7 J</c> → <c>** x * J</c>.
+    /// Returns a masked wheel rim dimension with flange and hump codes visible,
+    /// e.g. <c>18 x 7 J</c> → <c>** x * J</c>, <c>16 x 6.5 J ET51</c> → <c>** x *** J ET**</c>.
     /// </summary>
     public static string ToMaskedString(this WheelRimDimension dim)
     {
         var d = new string(MaskChar, dim.DiameterInches.ToString(System.Globalization.CultureInfo.InvariantCulture).Length);
         var w = new string(MaskChar, dim.WidthInches.ToString(System.Globalization.CultureInfo.InvariantCulture).Length);
-        return dim.FlangeType.Length > 0 ? $"{d} x {w} {dim.FlangeType}" : $"{d} x {w}";
+        var masked = dim.FlangeType.Length > 0 ? $"{d} x {w} {dim.FlangeType}" : $"{d} x {w}";
+        if (dim.HumpCode is not null) masked += $" {dim.HumpCode}";
+        if (dim.OffsetMm is { } offset)
+            masked += $" ET{new string(MaskChar, offset.ToString(System.Globalization.CultureInfo.InvariantCulture).Length)}";
+        return masked;
     }
 
     /// <summary>
-    /// Returns a masked EU type-approval number showing the e-mark country code,
-    /// e.g. <c>e9*2007/46*6364*09</c> → <c>e9*****</c>.
+    /// Returns a masked type-approval number showing the e-mark country code, or the vehicle category
+    /// of a Swedish national approval, e.g. <c>e9*2007/46*6364*09</c> → <c>e9****************</c>,
+    /// <c>VV-LB-1234-56</c> → <c>VV-LB-*******</c>.
     /// </summary>
-    public static string ToMaskedString(this EuTypeApprovalNumber approval) =>
-        $"e{approval.ApprovalCountryCode}{new string(MaskChar, approval.Value.Length - $"e{approval.ApprovalCountryCode}".Length)}";
+    public static string ToMaskedString(this EuTypeApprovalNumber approval)
+    {
+        var visible = approval.Scheme == TypeApprovalScheme.SwedishNational
+            ? $"VV-{approval.NationalVehicleCategory}-"
+            : $"e{approval.ApprovalCountryCode}";
+        return $"{visible}{new string(MaskChar, approval.Value.Length - visible.Length)}";
+    }
 
     /// <summary>
     /// Returns a masked engine power, e.g. <c>150 hp</c> → <c>*** hp</c>.
@@ -148,6 +159,12 @@ public static class VehicleMaskingExtensions
         if (space < 0) return new string(MaskChar, v.Length);
         return $"{v[..space]} {new string(MaskChar, v.Length - space - 1)}";
     }
+
+    /// <summary>
+    /// Returns a masked Swedish environmental class, e.g. <c>2005PM</c> → <c>******</c>.
+    /// </summary>
+    public static string ToMaskedString(this SwedishEnvironmentalClass environmentalClass) =>
+        new(MaskChar, environmentalClass.Value.Length);
 
     /// <summary>
     /// Returns a masked body type, e.g. <c>Sedan</c> → <c>*****</c>.

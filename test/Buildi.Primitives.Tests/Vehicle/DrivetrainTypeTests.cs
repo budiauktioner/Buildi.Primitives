@@ -118,4 +118,8 @@ public class DrivetrainTypeTests
         Assert.Equal("Drivetrain Type", DrivetrainType.TypeInfo.EnglishName);
         Assert.Equal("Drivning", DrivetrainType.TypeInfo.LocalizedName);
     }
+
+    [Fact]
+    public void Normalize_AcceptsFlerhjulsdrift() =>
+        Assert.Equal(DrivetrainType.Awd.Value, DrivetrainType.Normalize("Flerhjulsdrift"));
 }

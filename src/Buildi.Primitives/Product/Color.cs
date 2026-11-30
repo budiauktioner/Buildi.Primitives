@@ -9,6 +9,9 @@ namespace Buildi.Primitives.Product;
 /// An sRGB color (<c>färg</c>) with optional CSS-style English or Swedish name.
 /// </summary>
 /// <remarks>
+/// <para>A combination of colors such as <c>Svart/Vit</c> or <c>Svart och vit</c> parses as its first
+/// color when every part is a valid color. <c>Flerfärgad</c> (multicolored) and <c>Okänd</c> (unknown)
+/// are intentionally rejected because a <see cref="Color"/> is a single sRGB value.</para>
 /// <para>Sources:</para>
 /// <list type="bullet">
 /// <item><description><see href="https://www.w3.org/TR/css-color-4/#named-colors">W3C — CSS Color Module — named colors</see></description></item>
@@ -98,6 +101,10 @@ public sealed class Color : IEquatable<Color>, IComparable<Color>
     private static readonly Regex HslPattern = new(
         @"^\s*hsl\s*\(\s*(\d{1,3})\s*,\s*(\d{1,3})%\s*,\s*(\d{1,3})%\s*\)\s*$",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    private static readonly Regex CombinationSeparator = new(
+        @"\s*/\s*|\s+(?:och|and)\s+",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static readonly Regex HexPattern = new(
         @"^#(?<hex>[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
@@ -195,7 +202,21 @@ public sealed class Color : IEquatable<Color>, IComparable<Color>
         if (TryParsePrefixed(s, out result))
             return true;
 
-        return false;
+        return TryParseFirstOfCombination(s, out result);
+    }
+
+    private static bool TryParseFirstOfCombination(string s, out Color? result)
+    {
+        result = null;
+        var parts = CombinationSeparator.Split(s);
+        if (parts.Length < 2) return false;
+
+        foreach (var part in parts)
+        {
+            if (part.Length == 0 || !TryParse(part, out _)) return false;
+        }
+
+        return TryParse(parts[0], out result);
     }
 
     public static Color Parse(string input)

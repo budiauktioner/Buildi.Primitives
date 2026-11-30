@@ -7,6 +7,8 @@ namespace Buildi.Primitives.Vehicle;
 /// Swedish vehicle type classification (<c>fordonsslag</c>) as used by Transportstyrelsen.
 /// </summary>
 /// <remarks>
+/// <para>Also accepts the vehicle register's long codes, e.g. <c>TR</c>, <c>MOPED</c>,
+/// <c>MRED</c>, <c>TGHJUL</c>, <c>TGSK</c>, <c>TGSNÖ</c> and <c>TGV</c>.</para>
 /// <para>Sources:</para>
 /// <list type="bullet">
 /// <item><description><see href="https://www.transportstyrelsen.se/">Transportstyrelsen</see> — fordonsklassificering</description></item>
@@ -48,13 +50,16 @@ public sealed class SwedishVehicleType : IEquatable<SwedishVehicleType>
     public static readonly SwedishVehicleType PowerVehicleI = new("EP", "Power vehicle cl. I", "Motorredskap klass I");
     public static readonly SwedishVehicleType PowerVehicleII = new("MRK2", "Power vehicle cl. II", "Motorredskap klass II");
     public static readonly SwedishVehicleType LightTruck = new("LL", "Light truck", "Lätt lastbil");
+    public static readonly SwedishVehicleType Tractor = new("TR", "Tractor", "Traktor");
+    public static readonly SwedishVehicleType PowerVehicle = new("MRED", "Power vehicle", "Motorredskap");
 
     /// <summary>All predefined vehicle types.</summary>
     public static IReadOnlyList<SwedishVehicleType> All { get; } =
     [
         PassengerCar, Truck, Bus, Motorcycle, MopedClassI, MopedClassII,
         Trailer, SemiTrailer, Caravan, Motorhome, AllTerrainVehicle,
-        Snowmobile, Atv, ATractor, PowerVehicleI, PowerVehicleII, LightTruck
+        Snowmobile, Atv, ATractor, PowerVehicleI, PowerVehicleII, LightTruck,
+        Tractor, PowerVehicle
     ];
 
     private SwedishVehicleType(string value, string englishName, string localizedName)
@@ -206,6 +211,14 @@ public sealed class SwedishVehicleType : IEquatable<SwedishVehicleType>
         AddKey(d, PowerVehicleII, "Motorredskap II");
 
         AddKey(d, LightTruck, "Skåpbil");
+
+        // Only class I mopeds are registered, so the register's bare MOPED code is class I.
+        AddKey(d, MopedClassI, "MOPED");
+        AddKey(d, Atv, "TGHJUL");
+        AddKey(d, Snowmobile, "TGSK");
+        AddKey(d, Snowmobile, "TGSNÖ");
+        AddKey(d, AllTerrainVehicle, "TGV");
+        AddKey(d, Tractor, "Traktor");
 
         return d;
     }

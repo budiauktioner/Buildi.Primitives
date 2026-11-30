@@ -513,4 +513,23 @@ public class ColorTests
         var a = Color.Parse("navy");
         Assert.Equal(1, a.CompareTo(null));
     }
+
+    [Theory]
+    [InlineData("Svart/Vit", "#000000")]
+    [InlineData("Svart och vit", "#000000")]
+    [InlineData("blue and white", "#0000FF")]
+    [InlineData("Röd / Svart", "#FF0000")]
+    public void TryParse_ReturnsFirstColor_ForCombinations(string input, string expectedHex)
+    {
+        Assert.True(Color.TryParse(input, out var color));
+        Assert.Equal(expectedHex, color!.Hex);
+    }
+
+    [Theory]
+    [InlineData("Flerfärgad")]
+    [InlineData("Okänd")]
+    [InlineData("Svart/Okänd")]
+    [InlineData("Svart/")]
+    public void IsValid_ReturnsFalse_ForUnknownOrMultiColor(string input) =>
+        Assert.False(Color.IsValid(input));
 }

@@ -209,17 +209,59 @@ public class EuEnergyEfficiencyClassTests
     }
 
     [Fact]
-    public void Equality_ByNumericRank_Only()
+    public void Equality_UsesScaleAndRank()
     {
-        Assert.True(EuEnergyEfficiencyClass.APlusPlusPlus == EuEnergyEfficiencyClass.NewA);
+        Assert.False(EuEnergyEfficiencyClass.APlusPlusPlus == EuEnergyEfficiencyClass.NewA);
         Assert.False(EuEnergyEfficiencyClass.A == EuEnergyEfficiencyClass.NewA);
         Assert.True(EuEnergyEfficiencyClass.B != EuEnergyEfficiencyClass.A);
+        Assert.True(EuEnergyEfficiencyClass.Parse("NEW:B") == EuEnergyEfficiencyClass.NewB);
     }
 
     [Fact]
-    public void Equals_And_GetHashCode_UseNumericRank()
+    public void Equals_And_GetHashCode_UseScaleAndRank()
     {
-        Assert.True(EuEnergyEfficiencyClass.APlusPlusPlus.Equals(EuEnergyEfficiencyClass.NewA));
-        Assert.Equal(EuEnergyEfficiencyClass.APlusPlusPlus.GetHashCode(), EuEnergyEfficiencyClass.NewA.GetHashCode());
+        Assert.False(EuEnergyEfficiencyClass.APlusPlusPlus.Equals(EuEnergyEfficiencyClass.NewA));
+        Assert.True(EuEnergyEfficiencyClass.Parse("new a").Equals(EuEnergyEfficiencyClass.NewA));
+        Assert.Equal(EuEnergyEfficiencyClass.Parse("NEW:A").GetHashCode(), EuEnergyEfficiencyClass.NewA.GetHashCode());
     }
+
+    [Fact]
+    public void CompareTo_OrdersOldScaleBeforeNewScale()
+    {
+        Assert.True(EuEnergyEfficiencyClass.G < EuEnergyEfficiencyClass.NewA);
+        Assert.True(EuEnergyEfficiencyClass.NewA < EuEnergyEfficiencyClass.NewB);
+        Assert.True(EuEnergyEfficiencyClass.APlusPlusPlus < EuEnergyEfficiencyClass.A);
+    }
+
+    [Theory]
+    [InlineData("NEW:B", "NEW:B", "B")]
+    [InlineData("new-a", "NEW:A", "A")]
+    [InlineData("OLD:A+", "A+", "A+")]
+    [InlineData("B", "B", "B")]
+    public void NormalizeAndFormat_KeepScaleInNormalizedForm(string input, string expectedNormalized, string expectedFormatted)
+    {
+        Assert.Equal(expectedNormalized, EuEnergyEfficiencyClass.Normalize(input));
+        Assert.Equal(expectedFormatted, EuEnergyEfficiencyClass.Format(input));
+        Assert.True(EuEnergyEfficiencyClass.IsNormalized(expectedNormalized));
+        Assert.Equal(EuEnergyEfficiencyClass.Parse(input), EuEnergyEfficiencyClass.Parse(expectedNormalized));
+    }
+
+    [Theory]
+    [InlineData("OLD:A+", "A+", EnergyScale.Old)]
+    [InlineData("old: A+++", "A+++", EnergyScale.Old)]
+    [InlineData("NEW:B", "B", EnergyScale.New)]
+    [InlineData("new-a", "A", EnergyScale.New)]
+    public void TryParse_AcceptsScalePrefix(string input, string expectedLabel, EnergyScale expectedScale)
+    {
+        Assert.True(EuEnergyEfficiencyClass.TryParse(input, out var r));
+        Assert.Equal(expectedLabel, r!.Label);
+        Assert.Equal(expectedScale, r.Scale);
+    }
+
+    [Theory]
+    [InlineData("NEW:A+")]
+    [InlineData("OLD:")]
+    [InlineData("OLD:H")]
+    public void IsValid_ReturnsFalse_ForInvalidPrefixedLabels(string input) =>
+        Assert.False(EuEnergyEfficiencyClass.IsValid(input));
 }

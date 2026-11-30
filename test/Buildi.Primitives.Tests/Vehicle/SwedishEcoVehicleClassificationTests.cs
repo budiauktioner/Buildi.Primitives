@@ -84,4 +84,10 @@ public class SwedishEcoVehicleClassificationTests
     [Fact]
     public void TypeInfo_HasExpectedMetadata() =>
         Assert.Equal("Miljöbilsklassning", SwedishEcoVehicleClassification.TypeInfo.LocalizedName);
+
+    [Theory]
+    [InlineData("2013", "Miljöbil 2013")]
+    [InlineData("2007", "Miljöbil 2007")]
+    public void Normalize_AcceptsBareYear(string input, string expected) =>
+        Assert.Equal(expected, SwedishEcoVehicleClassification.Normalize(input));
 }

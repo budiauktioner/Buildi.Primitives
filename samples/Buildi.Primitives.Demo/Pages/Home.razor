@@ -1147,7 +1147,7 @@
             s => TireDimension.Normalize(s),
             s => TireDimension.IsNormalized(s),
             s => TireDimension.TryParse(s, out var v) ? v!.ToMaskedString() : null,
-            s => TireDimension.TryParse(s, out var v) ? Metadata($"Width: {v!.WidthMm} mm", $"Aspect: {v.AspectRatio}", $"Rim: {v.RimDiameterInches}\"", v.SpeedRating is { } sr ? $"Speed: {sr}" : null) : null,
+            s => TireDimension.TryParse(s, out var v) ? Metadata($"Notation: {v!.Notation}", v.WidthMm is { } mm ? $"Width: {mm} mm" : null, v.WidthInches is { } inch ? $"Width: {inch}\"" : null, v.OverallDiameterInches is { } od ? $"Diameter: {od}\"" : null, v.AspectRatio is { } ar ? $"Aspect: {ar}" : null, $"Rim: {v.RimDiameterInches}\"", v.SpeedRating is { } sr ? $"Speed: {sr}" : null) : null,
             TypeMeta: TireDimension.TypeInfo),
 
         new(nameof(FuelType), "Vehicle", "Bensin",
@@ -1218,8 +1218,8 @@
             s => EuTypeApprovalNumber.Format(s),
             s => EuTypeApprovalNumber.Normalize(s),
             s => EuTypeApprovalNumber.IsNormalized(s),
-            _ => null,
-            s => EuTypeApprovalNumber.TryParse(s, out var v) ? Metadata(v!.ApprovalCountryName is { } cn ? $"Country: {cn}" : $"CountryCode: {v.ApprovalCountryCode}", $"Directive: {v.Directive}") : null,
+            s => EuTypeApprovalNumber.TryParse(s, out var v) ? v!.ToMaskedString() : null,
+            s => EuTypeApprovalNumber.TryParse(s, out var v) ? Metadata($"Scheme: {v!.Scheme}", v.ApprovalCountryName is { } cn ? $"Country: {cn}" : $"CountryCode: {v.ApprovalCountryCode}", v.Directive is { } d ? $"Directive: {d}" : null, v.NationalVehicleCategory is { } nc ? $"Category: {nc}" : null) : null,
             TypeMeta: EuTypeApprovalNumber.TypeInfo),
 
         new(nameof(EnginePower), "Vehicle", "150 hp",
@@ -1328,6 +1328,15 @@
             s => SwedishEcoVehicleClassification.TryParse(s, out var v) ? v!.ToMaskedString() : null,
             s => SwedishEcoVehicleClassification.TryParse(s, out var v) ? Metadata($"EN: {v!.EnglishName}", v.IntroductionYear is { } iy ? $"Intro: {iy}" : null, v.EndYear is { } ey ? $"End: {ey}" : null) : null,
             TypeMeta: SwedishEcoVehicleClassification.TypeInfo),
+
+        new(nameof(SwedishEnvironmentalClass), "Vehicle", "2005PM",
+            s => SwedishEnvironmentalClass.IsValid(s),
+            s => SwedishEnvironmentalClass.Format(s),
+            s => SwedishEnvironmentalClass.Normalize(s),
+            s => SwedishEnvironmentalClass.IsNormalized(s),
+            s => SwedishEnvironmentalClass.TryParse(s, out var v) ? v!.ToMaskedString() : null,
+            s => SwedishEnvironmentalClass.TryParse(s, out var v) ? Metadata($"EN: {v!.EnglishName}", $"SV: {v.LocalizedName}", v.IsElectrified ? "Electrified" : null) : null,
+            TypeMeta: SwedishEnvironmentalClass.TypeInfo),
 
         // ── Property ──
 

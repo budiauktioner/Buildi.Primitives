@@ -94,6 +94,7 @@ public sealed class TextScanResult
     public IReadOnlyList<TextCandidate<SoundLevel>> SoundLevels { get; }
     public IReadOnlyList<TextCandidate<EuroEmissionClass>> EuroEmissionClasses { get; }
     public IReadOnlyList<TextCandidate<SwedishEcoVehicleClassification>> SwedishEcoVehicleClassifications { get; }
+    public IReadOnlyList<TextCandidate<SwedishEnvironmentalClass>> SwedishEnvironmentalClasses { get; }
     public IReadOnlyList<TextCandidate<TireDimension>> TireDimensions { get; }
     public IReadOnlyList<TextCandidate<Color>> Colors { get; }
     public IReadOnlyList<TextCandidate<ScreenResolution>> ScreenResolutions { get; }
@@ -171,6 +172,7 @@ public sealed class TextScanResult
         IReadOnlyList<TextCandidate<SoundLevel>> soundLevels,
         IReadOnlyList<TextCandidate<EuroEmissionClass>> euroEmissionClasses,
         IReadOnlyList<TextCandidate<SwedishEcoVehicleClassification>> swedishEcoVehicleClassifications,
+        IReadOnlyList<TextCandidate<SwedishEnvironmentalClass>> swedishEnvironmentalClasses,
         IReadOnlyList<TextCandidate<TireDimension>> tireDimensions,
         IReadOnlyList<TextCandidate<Color>> colors,
         IReadOnlyList<TextCandidate<ScreenResolution>> screenResolutions,
@@ -239,6 +241,7 @@ public sealed class TextScanResult
         SoundLevels = soundLevels;
         EuroEmissionClasses = euroEmissionClasses;
         SwedishEcoVehicleClassifications = swedishEcoVehicleClassifications;
+        SwedishEnvironmentalClasses = swedishEnvironmentalClasses;
         TireDimensions = tireDimensions;
         Colors = colors;
         ScreenResolutions = screenResolutions;
@@ -327,6 +330,7 @@ public sealed class TextScanResult
         AddRange(all, soundLevels);
         AddRange(all, euroEmissionClasses);
         AddRange(all, swedishEcoVehicleClassifications);
+        AddRange(all, swedishEnvironmentalClasses);
         AddRange(all, tireDimensions);
         AddRange(all, colors);
         AddRange(all, screenResolutions);

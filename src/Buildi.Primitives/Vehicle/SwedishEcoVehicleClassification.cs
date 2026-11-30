@@ -179,6 +179,8 @@ public sealed class SwedishEcoVehicleClassification : IEquatable<SwedishEcoVehic
         AddKey(d, Miljobil2007, "MB2007");
         AddKey(d, Miljobil2013, "Miljöbil2013");
         AddKey(d, Miljobil2013, "MB2013");
+        AddKey(d, Miljobil2007, "2007");
+        AddKey(d, Miljobil2013, "2013");
         AddKey(d, Supermiljobil, "Super eco vehicle");
         AddKey(d, Klimatbonusbil, "Climate bonus car");
         AddKey(d, Klimatbonusbil, "Climate bonus vehicle");

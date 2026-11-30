@@ -73,6 +73,8 @@ public class TireDimensionTests
         Assert.NotNull(dim);
         Assert.Equal(width, dim.WidthMm);
         Assert.Equal(aspect, dim.AspectRatio);
+        Assert.Equal(TireSizeNotation.Metric, dim.Notation);
+        Assert.Null(dim.WidthInches);
         Assert.Equal(construction, dim.Construction);
         Assert.Equal(rim, dim.RimDiameterInches);
         Assert.Equal(load, dim.LoadIndex);
@@ -277,5 +279,172 @@ public class TireDimensionTests
     public void Normalize_ReturnsExpected_ForTruckTires(string input, string expected)
     {
         Assert.Equal(expected, TireDimension.Normalize(input));
+    }
+
+    [Theory]
+    [InlineData("155R13", TireSizeNotation.MetricWithoutAspectRatio, "155R13", "155 R 13")]
+    [InlineData("155/80Rx13", TireSizeNotation.Metric, "155/80R13", "155/80 R 13")]
+    [InlineData("185R14C", TireSizeNotation.MetricWithoutAspectRatio, "185R14C", "185 R 14 C")]
+    [InlineData("195/65 R15 (95)T", TireSizeNotation.Metric, "195/65R15 95T", "195/65 R 15 95T")]
+    [InlineData("12R22,5", TireSizeNotation.Inch, "12R22.5", "12 R 22.5")]
+    [InlineData("11.00-28", TireSizeNotation.Inch, "11.00-28", "11.00-28")]
+    [InlineData("25X8-12", TireSizeNotation.Flotation, "25x8-12", "25x8-12")]
+    [InlineData("8,5-14", TireSizeNotation.Inch, "8.5-14", "8.5-14")]
+    [InlineData("130/60-13", TireSizeNotation.Metric, "130/60-13", "130/60-13")]
+    [InlineData("90/90-21", TireSizeNotation.Metric, "90/90-21", "90/90-21")]
+    [InlineData("31x10.50R15 109Q", TireSizeNotation.Flotation, "31x10.50R15 109Q", "31x10.50 R 15 109Q")]
+    [InlineData("12R22.5 152/148L", TireSizeNotation.Inch, "12R22.5 152/148L", "12 R 22.5 152/148L")]
+    public void TryParse_AcceptsRegisterAndLegacyNotations(string input, TireSizeNotation notation, string expectedValue, string expectedFormatted)
+    {
+        Assert.True(TireDimension.TryParse(input, out var dim));
+        Assert.Equal(notation, dim!.Notation);
+        Assert.Equal(expectedValue, dim.Value);
+        Assert.Equal(expectedFormatted, dim.ToString());
+        Assert.True(TireDimension.IsNormalized(expectedValue));
+    }
+
+    [Fact]
+    public void TryParse_MetricWithoutAspectRatio_HasNullAspectRatio()
+    {
+        var dim = TireDimension.Parse("185R14C");
+        Assert.Equal(185, dim.WidthMm);
+        Assert.Null(dim.AspectRatio);
+        Assert.Null(dim.WidthInches);
+        Assert.Equal('R', dim.Construction);
+        Assert.Equal(14m, dim.RimDiameterInches);
+        Assert.True(dim.IsCommercial);
+    }
+
+    [Fact]
+    public void TryParse_InchBias_UsesDiagonalConstruction()
+    {
+        var dim = TireDimension.Parse("11.00-28");
+        Assert.Null(dim.WidthMm);
+        Assert.Null(dim.AspectRatio);
+        Assert.Equal(11.00m, dim.WidthInches);
+        Assert.Equal('D', dim.Construction);
+        Assert.Equal(28m, dim.RimDiameterInches);
+    }
+
+    [Fact]
+    public void TryParse_Flotation_ExposesOverallDiameter()
+    {
+        var dim = TireDimension.Parse("25X8-12");
+        Assert.Equal(25m, dim.OverallDiameterInches);
+        Assert.Equal(8m, dim.WidthInches);
+        Assert.Equal(12m, dim.RimDiameterInches);
+        Assert.Equal('D', dim.Construction);
+    }
+
+    [Fact]
+    public void TryParse_ParenthesisedLoadIndex_ExposesLoadAndSpeed()
+    {
+        var dim = TireDimension.Parse("195/65 R15 (95)T");
+        Assert.Equal(95, dim.LoadIndex);
+        Assert.Equal('T', dim.SpeedRating);
+    }
+
+    [Theory]
+    [InlineData("11-28")]
+    [InlineData("8x25-12")]
+    [InlineData("12R60")]
+    [InlineData("2.00-10")]
+    [InlineData("099R13")]
+    [InlineData("155R13 T")]
+    [InlineData("50/60-13")]
+    public void IsValid_ReturnsFalse_ForImplausibleLegacyNotations(string input) =>
+        Assert.False(TireDimension.IsValid(input));
+
+    [Theory]
+    [InlineData("155R13", "***R**")]
+    [InlineData("11.00-28", "*****-**")]
+    [InlineData("25x8-12", "**x*-**")]
+    [InlineData("185R14C 102Q", "***R**C*****")]
+    public void ToMaskedString_MasksLegacyNotations(string input, string expected) =>
+        Assert.Equal(expected, TireDimension.Parse(input).ToMaskedString());
+
+    [Fact]
+    public void FindCandidatesInText_FindsLegacyNotations_WithMediumConfidence()
+    {
+        const string text = "Traktor med 11.00-28 bak, släpet har 155R13 och jeepen 31x10.50R15.";
+        var candidates = TireDimension.FindCandidatesInText(text);
+
+        Assert.Equal(["155R13", "31x10.50R15"], candidates.Select(c => c.Value.Value));
+        Assert.All(candidates, c => Assert.Equal(TextMatchConfidence.Medium, c.Confidence));
+    }
+
+    [Theory]
+    [InlineData("Visning lördag 10.00-14.00, hämtning söndag 09.00-17.00.")]
+    [InlineData("Öppet kl 12.30-16 idag, kl. 8.30-12 i morgon.")]
+    [InlineData("Pris 12,50-15 kr per styck.")]
+    [InlineData("Version 3.10-15 släpptes.")]
+    [InlineData("Datum 75/80-12 och 130/60-13.")]
+    [InlineData("Mått 50x20-30 cm, fyrhjulingen 25x8-12.")]
+    [InlineData("Bild 10x20 cm, ram 12x18.")]
+    [InlineData("Kurs 1.205/55R16 rad")]
+    public void FindCandidatesInText_IgnoresTimeRangesPricesAndHyphenatedSizes(string text) =>
+        Assert.Empty(TireDimension.FindCandidatesInText(text));
+
+    [Fact]
+    public void Equality_DiffersByNotation()
+    {
+        Assert.NotEqual(TireDimension.Parse("155R13"), TireDimension.Parse("155/80R13"));
+    }
+
+    [Theory]
+    [InlineData("11.0-28", "11.00-28")]
+    [InlineData("8.5-14", "8.5D14")]
+    [InlineData("130/60-13", "130/60D13")]
+    [InlineData("12R22.5", "12.00R22.5")]
+    public void Equality_FollowsNormalizedSize(string a, string b)
+    {
+        var x = TireDimension.Parse(a);
+        var y = TireDimension.Parse(b);
+        Assert.NotEqual(x.ToNormalizedString(), y.ToNormalizedString());
+        Assert.NotEqual(x, y);
+    }
+
+    [Theory]
+    [InlineData("205/55R16", "205/55 R 16 91H")]
+    [InlineData("11.00-28", "11,00 - 28")]
+    [InlineData("185R14", "185R14C")]
+    public void Equality_IgnoresLoadSuffixAndSpacing(string a, string b)
+    {
+        Assert.Equal(TireDimension.Parse(a), TireDimension.Parse(b));
+        Assert.Equal(TireDimension.Parse(a).GetHashCode(), TireDimension.Parse(b).GetHashCode());
+    }
+
+    [Theory]
+    [InlineData("480/70R38", 480, 38)]
+    [InlineData("650/65R42", 650, 42)]
+    [InlineData("380/85R28", 380, 28)]
+    [InlineData("600/50R22.5", 600, 22.5)]
+    public void TryParse_AcceptsAgriculturalRadialSizes(string input, int width, decimal rim)
+    {
+        Assert.True(TireDimension.TryParse(input, out var d));
+        Assert.Equal(width, d!.WidthMm);
+        Assert.Equal(rim, d.RimDiameterInches);
+    }
+
+    [Theory]
+    [InlineData("5R10")]
+    [InlineData("10D12")]
+    [InlineData("8D15")]
+    [InlineData("12-22.5")]
+    [InlineData("480/70D38")]
+    [InlineData("205/55R28")]
+    [InlineData("401/55R19")]
+    [InlineData("２０５/５５R１６")]
+    [InlineData("205/55R١٦")]
+    public void IsValid_ReturnsFalse_ForImplausibleOrNonAsciiSizes(string input) =>
+        Assert.False(TireDimension.IsValid(input));
+
+    [Fact]
+    public void TryParse_IsFast_ForLongWhitespaceRuns()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        foreach (var core in new[] { "11.00-28", "155R13", "25x8-12", "130/60-13", "205/55R16" })
+            Assert.False(TireDimension.IsValid(core + new string(' ', 3000) + "x"));
+        Assert.True(sw.ElapsedMilliseconds < 1000, $"took {sw.ElapsedMilliseconds} ms");
     }
 }

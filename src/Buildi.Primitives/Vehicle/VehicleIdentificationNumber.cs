@@ -12,6 +12,10 @@ namespace Buildi.Primitives.Vehicle;
 /// Position 9 is a check digit (mandatory for North American vehicles, commonly present on European vehicles).
 /// </summary>
 /// <remarks>
+/// <para>
+/// Only 17-character ISO 3779 VINs parse. Chassis numbers on vehicles built before 1981 are often
+/// shorter and manufacturer-specific; they are intentionally rejected and should be kept as plain text.
+/// </para>
 /// <para>Sources:</para>
 /// <list type="bullet">
 /// <item><description><see href="https://www.iso.org/standard/52200.html">ISO 3779</see> — Road vehicles — Vehicle identification number (VIN)</description></item>

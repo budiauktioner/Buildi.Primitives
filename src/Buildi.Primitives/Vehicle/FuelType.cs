@@ -199,6 +199,9 @@ public sealed class FuelType : IEquatable<FuelType>, IComparable<FuelType>
 
         AddKey(d, NaturalGas, "Compressed Natural Gas");
         AddKey(d, NaturalGas, "Fordonsgas");
+        AddKey(d, NaturalGas, "LNG");
+        AddKey(d, NaturalGas, "Flytande naturgas");
+        AddKey(d, NaturalGas, "Liquefied natural gas");
         AddKey(d, NaturalGas, "Komprimerad naturgas");
         AddKey(d, NaturalGas, "NGV");
 

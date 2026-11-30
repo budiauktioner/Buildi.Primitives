@@ -89,8 +89,22 @@ public sealed class ClothingSize : IEquatable<ClothingSize>, IComparable<Clothin
             return true;
         }
 
-        return false;
+        return TryParseFirstOfDualSize(s, out result);
     }
+
+    private static bool TryParseFirstOfDualSize(string s, out ClothingSize? result)
+    {
+        result = null;
+        var parts = s.Split('/', StringSplitOptions.TrimEntries);
+        if (parts.Length != 2 || parts[0].Length == 0 || parts[1].Length == 0) return false;
+        if (!AdultClothingSize.TryParse(parts[0], out var first) || first!.System != ClothingSizeSystem.Letter) return false;
+        if (!TryParse(parts[1], out _)) return false;
+        result = new ClothingSize(first, null);
+        return true;
+    }
+
+    private static ClothingSize? TryParseDualSizeInput(string s) =>
+        TryParseFirstOfDualSize(InputSanitization.SanitizeInput(s).Trim(), out var r) ? r : null;
 
     public static ClothingSize Parse(string input)
     {
@@ -118,11 +132,15 @@ public sealed class ClothingSize : IEquatable<ClothingSize>, IComparable<Clothin
         if (TryStripChildPrefix(s, out var childRem))
             return ChildClothingSize.Format(childRem, fallbackToTrimmedInputWhenInvalid);
 
-        var adultFormatted = AdultClothingSize.Format(s, fallbackToTrimmedInputWhenInvalid);
+        var adultFormatted = AdultClothingSize.Format(s);
         if (adultFormatted is not null)
             return adultFormatted;
 
-        return ChildClothingSize.Format(s, fallbackToTrimmedInputWhenInvalid);
+        var childFormatted = ChildClothingSize.Format(s);
+        if (childFormatted is not null)
+            return childFormatted;
+
+        return TryParseDualSizeInput(s)?.ToString() ?? (fallbackToTrimmedInputWhenInvalid ? s : null);
     }
 
     /// <summary>Returns canonical EU form for the resolved kind, e.g. <c>EU 40</c> or <c>EU 128</c>. Returns <see langword="null"/> when invalid.</summary>
@@ -144,6 +162,8 @@ public sealed class ClothingSize : IEquatable<ClothingSize>, IComparable<Clothin
 
         var childNorm = ChildClothingSize.Normalize(s);
         if (childNorm is not null) return childNorm;
+        var dual = TryParseDualSizeInput(s);
+        if (dual is not null) return dual.ToNormalizedString();
         if (!fallbackToTrimmedInputWhenInvalid) return null;
         return s.Length > 0 ? s : null;
     }

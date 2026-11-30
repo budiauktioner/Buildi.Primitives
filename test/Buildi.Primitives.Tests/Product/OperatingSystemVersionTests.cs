@@ -96,4 +96,37 @@ public class OperatingSystemVersionTests
         var a = OperatingSystemVersion.Parse("22.04");
         Assert.Equal(1, a.CompareTo(null));
     }
+
+    [Theory]
+    [InlineData("11 Home", "11", null, "Home")]
+    [InlineData("11 pro", "11", null, "Pro")]
+    [InlineData("10 Pro for Workstations", "10", null, "Pro for Workstations")]
+    [InlineData("Tahoe 26.3.1", "26.3.1", "Tahoe", null)]
+    [InlineData("big sur 11.7", "11.7", "Big Sur", null)]
+    [InlineData("BigSur 11.7", "11.7", "Big Sur", null)]
+    [InlineData("Catalina 10.15.7", "10.15.7", "Catalina", null)]
+    [InlineData("10 Enterprise LTSC", "10", null, "Enterprise LTSC")]
+    [InlineData("11 IoT Enterprise", "11", null, "IoT Enterprise")]
+    public void TryParse_AcceptsCodenameAndEdition(string input, string expectedValue, string? expectedCodename, string? expectedEdition)
+    {
+        Assert.True(OperatingSystemVersion.TryParse(input, out var v));
+        Assert.Equal(expectedValue, v!.Value);
+        Assert.Equal(expectedCodename, v.Codename);
+        Assert.Equal(expectedEdition, v.Edition);
+        Assert.Equal(expectedValue, OperatingSystemVersion.Normalize(input));
+    }
+
+    [Theory]
+    [InlineData("11 Deluxe")]
+    [InlineData("Tahoe")]
+    [InlineData("Panther 10.3")]
+    [InlineData("Tahoe 10.3")]
+    [InlineData("Sonoma 15")]
+    [InlineData("Catalina 10.14")]
+    [InlineData("11 Home Deluxe")]
+    [InlineData("10 Pro Home Enterprise")]
+    [InlineData("Ma\u212Avericks 10.9")]
+    [InlineData("\u017Fonoma 14")]
+    public void IsValid_ReturnsFalse_ForUnknownCodenameOrEdition(string input) =>
+        Assert.False(OperatingSystemVersion.IsValid(input));
 }

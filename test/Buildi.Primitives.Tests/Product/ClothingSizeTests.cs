@@ -176,4 +176,46 @@ public class ClothingSizeTests
         var a = ClothingSize.Parse("M");
         Assert.Equal(1, a.CompareTo(null));
     }
+
+    [Theory]
+    [InlineData("XS/34", "XS")]
+    [InlineData("XS/S", "XS")]
+    [InlineData("M / L", "M")]
+    public void TryParse_ReturnsFirstSize_ForDualSizes(string input, string expected)
+    {
+        Assert.True(ClothingSize.TryParse(input, out var size));
+        Assert.Equal(expected, size!.Value);
+    }
+
+    [Theory]
+    [InlineData("XS/34", "XS", "EU 34")]
+    [InlineData("XS/S", "XS", "EU 34")]
+    [InlineData("M / L", "M", "EU 38")]
+    public void FormatAndNormalize_UseFirstSize_ForDualSizes(string input, string expectedFormat, string expectedNormalized)
+    {
+        Assert.Equal(expectedFormat, ClothingSize.Format(input));
+        Assert.Equal(expectedFormat, ClothingSize.Format(input, fallbackToTrimmedInputWhenInvalid: true));
+        Assert.Equal(expectedNormalized, ClothingSize.Normalize(input));
+        Assert.False(ClothingSize.IsNormalized(input));
+    }
+
+    [Theory]
+    [InlineData("XS/")]
+    [InlineData("XS/foo")]
+    [InlineData("XS/S/M")]
+    [InlineData("32/34")]
+    [InlineData("34/32")]
+    [InlineData("EU 34/S")]
+    public void IsValid_ReturnsFalse_ForInvalidDualSizes(string input)
+    {
+        Assert.False(ClothingSize.IsValid(input));
+        Assert.Null(ClothingSize.Format(input));
+        Assert.Null(ClothingSize.Normalize(input));
+    }
+
+    [Theory]
+    [InlineData("128", "EU 128")]
+    [InlineData("M", "M")]
+    public void Format_WithFallback_StillFormatsValidInput(string input, string expected) =>
+        Assert.Equal(expected, ClothingSize.Format(input, fallbackToTrimmedInputWhenInvalid: true));
 }

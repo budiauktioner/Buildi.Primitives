@@ -209,4 +209,54 @@ public class EuTypeApprovalNumberTests
         Assert.True(a <= EuTypeApprovalNumber.Parse("e5*2018/858*12345*01"));
         Assert.True(a >= EuTypeApprovalNumber.Parse("e5*2018/858*12345*01"));
     }
+
+    [Theory]
+    [InlineData("VV-LB-1234-56", TypeApprovalScheme.SwedishNational, "VV-LB-1234-56", 5, null, "1234", "56", "LB")]
+    [InlineData("vv-sl-1234-56", TypeApprovalScheme.SwedishNational, "VV-SL-1234-56", 5, null, "1234", "56", "SL")]
+    [InlineData("e5*NKS*1234*00", TypeApprovalScheme.EuSmallSeries, "e5*NKS*1234*00", 5, "NKS", "1234", "00", null)]
+    [InlineData("e2*ks07/46*0001*00", TypeApprovalScheme.EuSmallSeries, "e2*KS07/46*0001*00", 2, "KS07/46", "0001", "00", null)]
+    [InlineData("E1-74/150-1234", TypeApprovalScheme.EecLegacy, "e1-74/150-1234", 1, "74/150", "1234", null, null)]
+    [InlineData("e9*2007/46*6364*09", TypeApprovalScheme.EuWholeVehicle, "e9*2007/46*6364*09", 9, "2007/46", "6364", "09", null)]
+    public void TryParse_AcceptsNationalSmallSeriesAndLegacyApprovals(
+        string input, TypeApprovalScheme scheme, string expectedValue, int countryCode,
+        string? directive, string typeNumber, string? extension, string? category)
+    {
+        Assert.True(EuTypeApprovalNumber.TryParse(input, out var approval));
+        Assert.Equal(scheme, approval!.Scheme);
+        Assert.Equal(expectedValue, approval.Value);
+        Assert.Equal(countryCode, approval.ApprovalCountryCode);
+        Assert.Equal(directive, approval.Directive);
+        Assert.Equal(typeNumber, approval.TypeNumber);
+        Assert.Equal(extension, approval.Extension);
+        Assert.Equal(category, approval.NationalVehicleCategory);
+        Assert.True(EuTypeApprovalNumber.IsNormalized(expectedValue));
+    }
+
+    [Theory]
+    [InlineData("e9*ABC*1*1")]
+    [InlineData("VV-1234-56")]
+    [InlineData("VV-LB-1234")]
+    [InlineData("E0-74/150-1234")]
+    [InlineData("E1-74/150")]
+    [InlineData("e1-\u06674/150-1")]
+    [InlineData("VV-LB-\u0661-2")]
+    [InlineData("e9*2007/46*\u0666*09")]
+    [InlineData("e\u0665*2007/46*1*00")]
+    public void IsValid_ReturnsFalse_ForMalformedNationalOrLegacyApprovals(string input) =>
+        Assert.False(EuTypeApprovalNumber.IsValid(input));
+
+    [Theory]
+    [InlineData("e9*2007/46*6364*09", "e9****************")]
+    [InlineData("VV-LB-1234-56", "VV-LB-*******")]
+    [InlineData("e1-74/150-1234", "e1************")]
+    public void ToMaskedString_KeepsCountryOrCategoryVisible(string input, string expected) =>
+        Assert.Equal(expected, EuTypeApprovalNumber.Parse(input).ToMaskedString());
+
+    [Fact]
+    public void FindCandidatesInText_FindsAllSchemes()
+    {
+        const string text = "Typgodkännande e9*2007/46*6364*09, äldre e1-74/150-1234 och nationellt VV-LB-1234-56.";
+        var values = EuTypeApprovalNumber.FindCandidatesInText(text).Select(c => c.Value.Value);
+        Assert.Equal(["e9*2007/46*6364*09", "e1-74/150-1234", "VV-LB-1234-56"], values);
+    }
 }
