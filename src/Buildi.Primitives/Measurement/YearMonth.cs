@@ -13,7 +13,9 @@ namespace Buildi.Primitives.Measurement;
 /// <remarks>
 /// <para>Accepts ISO 8601 (<c>2026-07</c>), full ISO date that is treated as month precision (<c>2026-07-01</c>),
 /// slash-separated forms (<c>2026/07</c>, <c>07/2026</c>), Swedish month names (<c>juli 2026</c>, <c>jul 2026</c>),
-/// and English month names (<c>July 2026</c>, <c>Jul 2026</c>).</para>
+/// English month names (<c>July 2026</c>, <c>Jul 2026</c>), and the compact register forms <c>202607</c> and
+/// <c>20260715</c>, where the day is validated and then dropped. The compact forms are limited to the years
+/// 1900–2099, so <c>990807</c> is not read as the year 9908.</para>
 /// <para>Sources:</para>
 /// <list type="bullet">
 /// <item><description><see href="https://www.iso.org/iso-8601-date-and-time-format.html">ISO 8601</see> — date and time format</description></item>
@@ -31,6 +33,10 @@ public sealed class YearMonth : IEquatable<YearMonth>, IComparable<YearMonth>
 
     private static readonly Regex IsoLikePattern = new(
         @"^\s*(?<year>\d{4})[-/](?<month>0?[1-9]|1[0-2])(?:[-/](?<day>0?[1-9]|[12]\d|3[01]))?\s*$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static readonly Regex CompactPattern = new(
+        @"^\s*(?<year>(?:19|20)[0-9]{2})(?<month>0[1-9]|1[0-2])(?<day>0[1-9]|[12][0-9]|3[01])?\s*$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     private static readonly Regex MonthYearNumericPattern = new(
@@ -92,6 +98,17 @@ public sealed class YearMonth : IEquatable<YearMonth>, IComparable<YearMonth>
                     iso.Groups["day"].Value))
                 return false;
             return TryBuild(iso.Groups["year"].Value, iso.Groups["month"].Value, out result);
+        }
+
+        var compact = CompactPattern.Match(trimmed);
+        if (compact.Success)
+        {
+            if (compact.Groups["day"].Success && !IsValidDay(
+                    compact.Groups["year"].Value,
+                    compact.Groups["month"].Value,
+                    compact.Groups["day"].Value))
+                return false;
+            return TryBuild(compact.Groups["year"].Value, compact.Groups["month"].Value, out result);
         }
 
         var monthYear = MonthYearNumericPattern.Match(trimmed);

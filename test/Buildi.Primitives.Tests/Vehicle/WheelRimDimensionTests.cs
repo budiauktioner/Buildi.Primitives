@@ -246,4 +246,55 @@ public class WheelRimDimensionTests
         Assert.Equal("16x6.5J ET51", candidate.Value.Value);
         Assert.Equal(TextMatchConfidence.Medium, candidate.Confidence);
     }
+
+    [Theory]
+    [InlineData("17\"x7\"", "17x7")]
+    [InlineData("17” x 7,5”", "17x7.5")]
+    [InlineData("17 tum x 7,5", "17x7.5")]
+    [InlineData("17x7,5 tum", "17x7.5")]
+    [InlineData("7.5Jx17\" ET45", "17x7.5J ET45")]
+    [InlineData("17 TUM X 7J", "17x7J")]
+    public void TryParse_IgnoresInchMarksAndTum(string input, string normalized) =>
+        Assert.Equal(normalized, WheelRimDimension.Normalize(input));
+
+    [Theory]
+    [InlineData("R17", 17)]
+    [InlineData("r 17", 17)]
+    [InlineData("17\"", 17)]
+    [InlineData("17 tum", 17)]
+    [InlineData("22.5\"", 22.5)]
+    public void TryParse_DiameterOnly_HasNullWidth(string input, decimal diameter)
+    {
+        var rim = WheelRimDimension.Parse(input);
+        Assert.Equal(diameter, rim.DiameterInches);
+        Assert.Null(rim.WidthInches);
+        Assert.Equal("", rim.FlangeType);
+        Assert.Null(rim.OffsetMm);
+    }
+
+    [Fact]
+    public void DiameterOnly_NormalizesFormatsAndMasks()
+    {
+        var rim = WheelRimDimension.Parse("17 tum");
+        Assert.Equal("R17", rim.Value);
+        Assert.Equal("17\"", rim.ToString());
+        Assert.Equal("17\"", WheelRimDimension.Format("R17"));
+        Assert.Equal("R**", rim.ToMaskedString());
+        Assert.True(WheelRimDimension.IsNormalized("R17"));
+        Assert.Equal(WheelRimDimension.Parse("R17"), rim);
+        Assert.True(WheelRimDimension.Parse("R17") < WheelRimDimension.Parse("17x7"));
+    }
+
+    [Theory]
+    [InlineData("17")]
+    [InlineData("R")]
+    [InlineData("R9")]
+    [InlineData("R27")]
+    [InlineData("tum")]
+    [InlineData("17 tumm")]
+    [InlineData("R17x7")]
+    [InlineData("15.6\"")]
+    [InlineData("R16.5")]
+    public void IsValid_ReturnsFalse_ForUnmarkedOrOutOfRangeDiameters(string input) =>
+        Assert.False(WheelRimDimension.IsValid(input));
 }

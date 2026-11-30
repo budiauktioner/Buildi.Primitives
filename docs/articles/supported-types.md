@@ -167,19 +167,19 @@ See the [README](../../README.md) for full usage examples and detailed documenta
 | --- | --- | --- | --- |
 | Swedish Vehicle Registration Number | Registreringsnummer | Swedish vehicle plate (ABC 123 / ABC 12A) with tax payment month | `Buildi.Primitives.Vehicle.SwedishVehicleRegistrationNumber` |
 | Vehicle Identification Number | Chassinummer / VIN | 17-character ISO 3779 VIN with check digit and model year decoding | `Buildi.Primitives.Vehicle.VehicleIdentificationNumber` |
-| Euro Emission Class | Euro-utsläppsklass | European emission standard (Euro 1–7) with Swedish miljöklass | `Buildi.Primitives.Vehicle.EuroEmissionClass` |
-| Tire Dimension | Däckdimension | Tire size notation (e.g. 205/55R16, 155R13, 11.00-28, 25x8-12) with width, aspect ratio, rim diameter and notation | `Buildi.Primitives.Vehicle.TireDimension` |
+| Euro Emission Class | Euro-utsläppsklass | European emission standard (Euro 1–7) with Swedish miljöklass; strict mode rejects miljöklass wording | `Buildi.Primitives.Vehicle.EuroEmissionClass` |
+| Tire Dimension | Däckdimension | Tire size notation (e.g. 205/55R16, 155R13, 11.00-28, 25x8-12, 4.80/4.00-8) with width, aspect ratio, rim diameter and notation; reads ZR, P/LT prefixes and XL/M+S/3PMSF markings | `Buildi.Primitives.Vehicle.TireDimension` |
 | Engine Displacement | Motorvolym | Engine displacement in cc/mL/liters | `Buildi.Primitives.Vehicle.EngineDisplacement` |
 | Engine Power | Motoreffekt | Engine power in HP/hk/kW | `Buildi.Primitives.Vehicle.EnginePower` |
 | Odometer Reading | Mätarställning | Odometer reading in km/miles/mil | `Buildi.Primitives.Vehicle.OdometerReading` |
 | Driving License Category | Körkortsbehörighet | EU driving license category (AM–DE) with vehicle group and age | `Buildi.Primitives.Vehicle.SwedishDrivingLicenseCategory` |
 | Fuel Type | Drivmedel | Vehicle fuel/energy type with Transportstyrelsen codes | `Buildi.Primitives.Vehicle.FuelType` |
 | Transmission Type | Växellåda | Transmission/gearbox type (Manual, Automatic, CVT, etc.) | `Buildi.Primitives.Vehicle.TransmissionType` |
-| Swedish Vehicle Type | Fordonsslag | Swedish vehicle type classification (PB, LB, MC, TR, MRED, etc.) | `Buildi.Primitives.Vehicle.SwedishVehicleType` |
+| Swedish Vehicle Type | Fordonsslag | Swedish vehicle type classification (PB, LB, MC, TR, MRED, TGSL, MOPED, etc.) | `Buildi.Primitives.Vehicle.SwedishVehicleType` |
 | Swedish Vehicle Status | Fordonsstatus | Swedish vehicle registration status | `Buildi.Primitives.Vehicle.SwedishVehicleStatus` |
 | EU Vehicle Category | Fordonskategori EU | EU vehicle category code (M1, N1G, L3e-A2, etc.) | `Buildi.Primitives.Vehicle.EuVehicleCategory` |
 | EU Type Approval Number | Typgodkännandenummer | Vehicle type-approval number, including small-series, legacy EEC and Swedish national (VV-) approvals | `Buildi.Primitives.Vehicle.EuTypeApprovalNumber` |
-| Wheel Rim Dimension | Fälgdimension | Wheel rim size notation (e.g. 18x7J, 16x6.5J ET51) with hump and offset | `Buildi.Primitives.Vehicle.WheelRimDimension` |
+| Wheel Rim Dimension | Fälgdimension | Wheel rim size notation (e.g. 18x7J, 16x6.5J ET51, 17"x7", R17) with hump and offset | `Buildi.Primitives.Vehicle.WheelRimDimension` |
 | Operating Hours | Drifttimmar | Machine operating hours meter reading | `Buildi.Primitives.Vehicle.OperatingHours` |
 | Bolt Pattern | Bultcirkelmått | Wheel bolt pattern, e.g. 5x114.3 | `Buildi.Primitives.Vehicle.BoltPattern` |
 | Fuel Consumption | Bränsleförbrukning | Fuel consumption in l/100km, km/l, mpg, kWh/100km | `Buildi.Primitives.Vehicle.FuelConsumption` |
@@ -195,7 +195,12 @@ See the [README](../../README.md) for full usage examples and detailed documenta
 | Suspension Type | Fjädring | Suspension/damping technology (Coil spring, Air, Air/Air, Air/Leaf, Hydropneumatic, MacPherson, Multi-link, …) | `Buildi.Primitives.Vehicle.SuspensionType` |
 | Track Type | Bandtyp | Continuous-track material on tracked vehicles (Steel/Rubber/Polyurethane/Half-track) | `Buildi.Primitives.Vehicle.TrackType` |
 | Tire Type | Däcktyp | Tire season/use class (Summer/Winter studded/Winter friction/All-season/All-terrain/…) | `Buildi.Primitives.Vehicle.TireType` |
-| Drivetrain Type | Drivning | Drivetrain layout (AWD/4WD/quattro, FWD, RWD) with driven-axle count | `Buildi.Primitives.Vehicle.DrivetrainType` |
+| Drivetrain Type | Drivning | Drivetrain layout (AWD/4WD/quattro, FWD, RWD, 2WD/4x2) with driven-axle count | `Buildi.Primitives.Vehicle.DrivetrainType` |
+| Fuel Combination | Drivmedelskombination | One or more fuels, e.g. Bensin/Etanol, normalized to register codes (BE/ET) | `Buildi.Primitives.Vehicle.FuelCombination` |
+| Axle Configuration | Axelkonfiguration | Truck and bus axle configuration (6x4, 8x4, 6x2*4) with wheel, driven and steered positions | `Buildi.Primitives.Vehicle.AxleConfiguration` |
+| Chassis Number | Chassinummer | Lenient chassis or serial number for vehicles without a 17-character VIN (AB 12345 → AB12345) | `Buildi.Primitives.Vehicle.ChassisNumber` |
+| Inspection Outcome | Besiktningsresultat | Swedish inspection outcome (GODK, PÅPEK, UAG, UGK, KBES, AVBR) | `Buildi.Primitives.Vehicle.SwedishInspectionOutcome` |
+| Vehicle Make | Fabrikat | Vehicle make with canonical spelling and upper-case acronyms (MERCEDES-BENZ → Mercedes-Benz, BMW) | `Buildi.Primitives.Vehicle.VehicleMake` |
 
 ## Product
 
@@ -208,7 +213,8 @@ See the [README](../../README.md) for full usage examples and detailed documenta
 | GTIN-14 | GTIN-14 / ITF-14 | 14-digit GTIN (ITF-14) with indicator digit | `Buildi.Primitives.Product.Gtin14` |
 | HS Code | HS-kod / KN-nummer | Harmonized System code (2–10 digits) for international trade | `Buildi.Primitives.Product.HsCode` |
 | Google Product Category | Google-produktkategori | Hierarchical product taxonomy for Google Shopping | `Buildi.Primitives.Product.GoogleProductCategory` |
-| Color | Färg | Color from CSS names, hex, rgb(), hsl() with English/Swedish names | `Buildi.Primitives.Product.Color` |
+| Color | Färg | Color from CSS names, hex, rgb(), hsl() with English/Swedish names and metallic/pearl/matte finish | `Buildi.Primitives.Product.Color` |
+| Color Combination | Färgkombination | One or more colors, e.g. Svart/Vit, normalized to hex values (#000000/#FFFFFF) | `Buildi.Primitives.Product.ColorCombination` |
 | Adult Clothing Size | Klädstorlek (vuxen) | Adult clothing size with EU/US/UK/letter systems | `Buildi.Primitives.Product.AdultClothingSize` |
 | Child Clothing Size | Klädstorlek (barn) | Children's clothing size based on body height (cm) | `Buildi.Primitives.Product.ChildClothingSize` |
 | Clothing Size | Klädstorlek | Generic clothing size auto-detecting adult or child | `Buildi.Primitives.Product.ClothingSize` |
@@ -283,6 +289,7 @@ See the [README](../../README.md) for full usage examples and detailed documenta
 | Sound Level | Ljudnivå | Sound pressure level in dB with optional A/B/C/Z weighting | `Buildi.Primitives.Measurement.SoundLevel` |
 | Rotational Speed | Rotationshastighet | Rotational speed in rpm, rps, or rad/s | `Buildi.Primitives.Measurement.RotationalSpeed` |
 | Rotational Speed Unit | Rotationshastighetsenhet | Unit definition for rotational speed | `Buildi.Primitives.Measurement.RotationalSpeedUnit` |
-| Count | Antal | Non-negative integer count of items (e.g. *antal nycklar*, *antal säten*); parses `5`, `5 st`, `1 345st`, `1.345 stycken` | `Buildi.Primitives.Measurement.Count` |
+| Count | Antal | Non-negative integer count of items (e.g. *antal nycklar*, *antal säten*); parses `5`, `5 st`, `1 345st`, `1.345 stycken`, `5 platser` | `Buildi.Primitives.Measurement.Count` |
 | Year | År | Four-digit calendar year (e.g. 2024) for manufacture/model year fields | `Buildi.Primitives.Measurement.Year` |
-| Year Month | År-månad | Year-and-month value (YYYY-MM) for inspection-valid-until and similar fields | `Buildi.Primitives.Measurement.YearMonth` |
+| Year Month | År-månad | Year-and-month value (YYYY-MM) for inspection-valid-until and similar fields; also compact 202405 | `Buildi.Primitives.Measurement.YearMonth` |
+| Calendar Date | Datum | Calendar date (2024-05-12, 2024/05/12, 20240512) wrapping DateOnly | `Buildi.Primitives.Measurement.CalendarDate` |

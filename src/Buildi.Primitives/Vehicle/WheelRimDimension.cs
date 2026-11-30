@@ -14,6 +14,9 @@ namespace Buildi.Primitives.Vehicle;
 /// notation, truck rims without a flange letter in either order (<c>22.5x11.75</c>, <c>11.75x22.5</c>),
 /// a hump code (<c>6Jx15H2</c>) and an offset written as <c>ET51</c> or, as in the Swedish vehicle
 /// register, a trailing <c>- 44</c>.</para>
+/// <para>Inch marks and the Swedish word <c>tum</c> are ignored (<c>17"x7"</c>, <c>17 tum x 7,5</c>, <c>17x7,5 tum</c>).
+/// A diameter on its own parses when it is marked as such, <c>R17</c>, <c>17"</c> or <c>17 tum</c>; then
+/// <see cref="WidthInches"/> is <see langword="null"/>.</para>
 /// <para>Sources:</para>
 /// <list type="bullet">
 /// <item><description><see href="https://en.wikipedia.org/wiki/Wheel_sizing">Wikipedia — Wheel sizing</see></description></item>
@@ -37,6 +40,14 @@ public sealed class WheelRimDimension : IEquatable<WheelRimDimension>, IComparab
     private const string EtOffset = @"(?:\s*ET\s*(?<et>-?[0-9]{1,3}))?";
     private const string Offset = @"(?:\s*ET\s*(?<et>-?[0-9]{1,3})|\s+-\s*(?<dash>[0-9]{1,3}))?";
 
+    private static readonly Regex InchMarker = new(
+        @"[""”″]|(?<![\p{L}])tums?(?![\p{L}])",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
+    private static readonly Regex DiameterOnlyPattern = new(
+        @"^\s*(?:R\s*(?<diameter>[0-9]{2}(?:[.,][0-9])?)|(?<diameter>[0-9]{2}(?:[.,][0-9])?)\s*(?:[""”″]|tums?))\s*$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
     private static readonly decimal[] TruckRimDiameters = [17.5m, 19.5m, 22.5m, 24.5m];
 
     private static readonly Regex NormalPattern = new(
@@ -47,14 +58,14 @@ public sealed class WheelRimDimension : IEquatable<WheelRimDimension>, IComparab
         @"^\s*(?<width>[0-9]{1,2}(?:[.,][0-9]{1,2})?)\s*(?:" + Flange + @"\s*[xX×]?|[xX×])\s*(?<diameter>[0-9]{2}(?:[.,][0-9]{1,2})?)" + Hump + Offset + @"\s*$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
-    /// <summary>Normalized compact form, e.g. <c>18x7J</c>.</summary>
+    /// <summary>Normalized compact form, e.g. <c>18x7J</c>, or <c>R17</c> when only the diameter is known.</summary>
     public string Value { get; }
 
     /// <summary>Rim diameter in inches, e.g. <c>18</c>.</summary>
     public decimal DiameterInches { get; }
 
-    /// <summary>Rim width in inches, e.g. <c>7</c>.</summary>
-    public decimal WidthInches { get; }
+    /// <summary>Rim width in inches, e.g. <c>7</c>, or <see langword="null"/> when only the diameter is given, e.g. <c>R17</c>.</summary>
+    public decimal? WidthInches { get; }
 
     /// <summary>Flange type code, e.g. <c>J</c>, <c>JJ</c>, or empty when not specified.</summary>
     public string FlangeType { get; }
@@ -65,7 +76,7 @@ public sealed class WheelRimDimension : IEquatable<WheelRimDimension>, IComparab
     /// <summary>Offset (<c>inpressningsdjup</c>, ET) in millimetres, e.g. <c>51</c> in <c>6.5Jx16 ET51</c>, or <see langword="null"/> when not specified.</summary>
     public int? OffsetMm { get; }
 
-    private WheelRimDimension(decimal diameter, decimal width, string flangeType, string? humpCode, int? offsetMm)
+    private WheelRimDimension(decimal diameter, decimal? width, string flangeType, string? humpCode, int? offsetMm)
     {
         DiameterInches = diameter;
         WidthInches = width;
@@ -81,6 +92,17 @@ public sealed class WheelRimDimension : IEquatable<WheelRimDimension>, IComparab
         if (string.IsNullOrWhiteSpace(input)) return false;
 
         var trimmed = InputSanitization.SanitizeInput(input!).Trim();
+
+        var diameterOnly = DiameterOnlyPattern.Match(trimmed);
+        if (diameterOnly.Success)
+        {
+            if (!TryParseDecimal(diameterOnly.Groups["diameter"].Value, out var d) || d < MinDiameter || d > MaxDiameter) return false;
+            if (d != decimal.Truncate(d) && !TruckRimDiameters.Contains(d)) return false;
+            result = new WheelRimDimension(d, null, "", null, null);
+            return true;
+        }
+
+        trimmed = InchMarker.Replace(trimmed, " ").Trim();
 
         var normal = NormalPattern.Match(trimmed);
         if (normal.Success && TryCreate(normal, out result)) return true;
@@ -129,7 +151,7 @@ public sealed class WheelRimDimension : IEquatable<WheelRimDimension>, IComparab
     public static bool IsValid(string? input) => TryParse(input, out _);
 
     /// <summary>
-    /// Returns spaced display form, e.g. <c>18 x 7 J</c>, <c>15 x 6 J H2</c> or <c>16 x 6.5 J ET51</c>.
+    /// Returns spaced display form, e.g. <c>18 x 7 J</c>, <c>15 x 6 J H2</c>, <c>16 x 6.5 J ET51</c> or <c>17"</c>.
     /// Returns <see langword="null"/> when the input is invalid or empty.
     /// When <paramref name="fallbackToTrimmedInputWhenInvalid"/> is <see langword="true"/>,
     /// returns the trimmed original input instead of <see langword="null"/> for non-empty invalid input.
@@ -142,7 +164,7 @@ public sealed class WheelRimDimension : IEquatable<WheelRimDimension>, IComparab
                 : null;
 
     /// <summary>
-    /// Returns normalized compact form, e.g. <c>18x7J</c>, <c>15x6JH2</c> or <c>16x6.5J ET51</c>.
+    /// Returns normalized compact form, e.g. <c>18x7J</c>, <c>15x6JH2</c>, <c>16x6.5J ET51</c> or <c>R17</c>.
     /// Returns <see langword="null"/> when the input is invalid.
     /// When <paramref name="fallbackToTrimmedInputWhenInvalid"/> is <see langword="true"/>,
     /// returns the trimmed original input instead of <see langword="null"/> for non-empty invalid input (empty strings become <see langword="null"/>).
@@ -161,22 +183,24 @@ public sealed class WheelRimDimension : IEquatable<WheelRimDimension>, IComparab
     public static bool IsNormalized(string? input) =>
         input is not null && Normalize(input) == input;
 
-    /// <summary>Returns normalized compact form, e.g. <c>18x7J</c> or <c>16x6.5J ET51</c>.</summary>
+    /// <summary>Returns normalized compact form, e.g. <c>18x7J</c>, <c>16x6.5J ET51</c> or <c>R17</c>.</summary>
     public string ToNormalizedString() => Value;
 
-    /// <summary>Returns spaced display form, e.g. <c>18 x 7 J</c> or <c>16 x 6.5 J ET51</c>.</summary>
+    /// <summary>Returns spaced display form, e.g. <c>18 x 7 J</c>, <c>16 x 6.5 J ET51</c> or <c>17"</c>.</summary>
     public override string ToString()
     {
-        var parts = new List<string> { FormatDecimal(DiameterInches), "x", FormatDecimal(WidthInches) };
+        if (WidthInches is null) return FormatDecimal(DiameterInches) + "\"";
+        var parts = new List<string> { FormatDecimal(DiameterInches), "x", FormatDecimal(WidthInches.Value) };
         if (FlangeType.Length > 0) parts.Add(FlangeType);
         if (HumpCode is not null) parts.Add(HumpCode);
         if (OffsetMm is not null) parts.Add(FormatOffset(OffsetMm.Value));
         return string.Join(' ', parts);
     }
 
-    private static string BuildNormalized(decimal diameter, decimal width, string flange, string? hump, int? offset)
+    private static string BuildNormalized(decimal diameter, decimal? width, string flange, string? hump, int? offset)
     {
-        var core = $"{FormatDecimal(diameter)}x{FormatDecimal(width)}{flange}{hump}";
+        if (width is null) return $"R{FormatDecimal(diameter)}";
+        var core = $"{FormatDecimal(diameter)}x{FormatDecimal(width.Value)}{flange}{hump}";
         return offset is null ? core : $"{core} {FormatOffset(offset.Value)}";
     }
 
@@ -235,7 +259,7 @@ public sealed class WheelRimDimension : IEquatable<WheelRimDimension>, IComparab
         if (other is null) return 1;
         var c = DiameterInches.CompareTo(other.DiameterInches);
         if (c != 0) return c;
-        c = WidthInches.CompareTo(other.WidthInches);
+        c = Nullable.Compare(WidthInches, other.WidthInches);
         if (c != 0) return c;
         c = string.Compare(FlangeType, other.FlangeType, StringComparison.Ordinal);
         if (c != 0) return c;

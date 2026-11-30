@@ -8,7 +8,7 @@ public class SwedishVehicleTypeTests
     [Fact]
     public void All_ContainsExpectedCount()
     {
-        Assert.Equal(19, SwedishVehicleType.All.Count);
+        Assert.Equal(21, SwedishVehicleType.All.Count);
     }
 
     [Theory]
@@ -17,7 +17,9 @@ public class SwedishVehicleTypeTests
     [InlineData("BU", "BU", "Bus", "Buss")]
     [InlineData("MC", "MC", "Motorcycle", "Motorcykel")]
     [InlineData("MR", "MR", "Moped class I", "Moped klass I")]
-    [InlineData("EU-M", "EU-M", "Moped class II", "EU-moped")]
+    [InlineData("EU-M", "EU-M", "Moped class II", "Moped klass II")]
+    [InlineData("TGSL", "TGSL", "Terrain trailer", "Terrängsläp")]
+    [InlineData("MOPED", "MOPED", "Moped", "Moped")]
     [InlineData("SL", "SL", "Trailer", "Släpvagn")]
     [InlineData("SA", "SA", "Semi-trailer", "Påhängsvagn")]
     [InlineData("HV", "HV", "Caravan", "Husvagn")]
@@ -141,8 +143,16 @@ public class SwedishVehicleTypeTests
     [InlineData("Motorcykel", "MC")]
     [InlineData("EU-M", "EU-M")]
     [InlineData("EUM", "EU-M")]
-    [InlineData("EU moped", "EU-M")]
+    [InlineData("EU moped", "MR")]
+    [InlineData("EU-moped", "MR")]
+    [InlineData("Moped klass II", "EU-M")]
     [InlineData("Moped klass 2", "EU-M")]
+    [InlineData("Moped", "MOPED")]
+    [InlineData("TGSL", "TGSL")]
+    [InlineData("Terrängsläp", "TGSL")]
+    [InlineData("terrangslap", "TGSL")]
+    [InlineData("Terrängsläpvagn", "TGSL")]
+    [InlineData("Terrain trailer", "TGSL")]
     [InlineData("AT", "AT")]
     [InlineData("EPA", "AT")]
     [InlineData("A-traktor", "AT")]
@@ -152,7 +162,7 @@ public class SwedishVehicleTypeTests
     [InlineData("Skåpbil", "LL")]
     [InlineData("TR", "TR")]
     [InlineData("Traktor", "TR")]
-    [InlineData("MOPED", "MR")]
+    [InlineData("MOPED", "MOPED")]
     [InlineData("MRED", "MRED")]
     [InlineData("Motorredskap", "MRED")]
     [InlineData("TGHJUL", "TH")]

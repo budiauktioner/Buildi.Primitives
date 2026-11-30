@@ -7,7 +7,7 @@ public class BodyTypeTests
 {
     [Fact]
     public void All_HasExpectedCount() =>
-        Assert.Equal(36, BodyType.All.Count);
+        Assert.Equal(37, BodyType.All.Count);
 
     [Theory]
     [InlineData("Sedan")]
@@ -211,4 +211,13 @@ public class BodyTypeTests
         Assert.Equal("Body Type", BodyType.TypeInfo.EnglishName);
         Assert.Equal("Karosstyp", BodyType.TypeInfo.LocalizedName);
     }
+
+    [Theory]
+    [InlineData("Tipp", "Tipper")]
+    [InlineData("Kran", "Crane")]
+    [InlineData("Kranbil", "Crane")]
+    [InlineData("KRANLASTBIL", "Crane")]
+    [InlineData("Crane truck", "Crane")]
+    public void TryParse_ResolvesTipperAndCraneWording(string input, string expected) =>
+        Assert.Equal(expected, BodyType.Normalize(input));
 }

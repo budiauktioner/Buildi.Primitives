@@ -94,14 +94,24 @@ public sealed class EuroEmissionClass : IEquatable<EuroEmissionClass>, IComparab
     /// <summary>
     /// Attempts to parse a European emission class or Swedish miljöklass synonym (case-insensitive).
     /// </summary>
-    public static bool TryParse(string? input, out EuroEmissionClass? result)
+    public static bool TryParse(string? input, out EuroEmissionClass? result) =>
+        TryParse(input, strict: false, out result);
+
+    /// <summary>
+    /// Attempts to parse a European emission class. When <paramref name="strict"/> is <see langword="true"/>,
+    /// only Euro stage notation is accepted (<c>Euro 6d</c>, <c>EU6</c>, <c>Euro VI</c>, <c>5b</c>), and Swedish
+    /// miljöklass wording such as <c>2005</c>, <c>2005PM</c>, <c>2008</c>, <c>EEV</c>, <c>El</c> or
+    /// <c>Miljöklass 2005</c> is rejected, so a Euro class can be told apart from a
+    /// <see cref="SwedishEnvironmentalClass"/> value.
+    /// </summary>
+    public static bool TryParse(string? input, bool strict, out EuroEmissionClass? result)
     {
         result = null;
         if (string.IsNullOrWhiteSpace(input)) return false;
 
         var trimmed = InputSanitization.SanitizeInput(input!).Trim();
         var key = NormalizeLookupKey(trimmed);
-        if (Lookup.Value.TryGetValue(key, out var fromDict))
+        if (!strict && Lookup.Value.TryGetValue(key, out var fromDict))
         {
             result = fromDict;
             return true;
@@ -145,6 +155,12 @@ public sealed class EuroEmissionClass : IEquatable<EuroEmissionClass>, IComparab
     }
 
     public static bool IsValid(string? input) => TryParse(input, out _);
+
+    /// <summary>
+    /// Returns <see langword="true"/> if the input is a valid emission class; when <paramref name="strict"/> is
+    /// <see langword="true"/>, Swedish miljöklass wording is rejected (see <see cref="TryParse(string?, bool, out EuroEmissionClass?)"/>).
+    /// </summary>
+    public static bool IsValid(string? input, bool strict) => TryParse(input, strict, out _);
 
     /// <summary>
     /// Returns the canonical Euro class label, e.g. <c>Euro 6d</c>.

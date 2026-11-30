@@ -142,6 +142,8 @@ public class FuelTypeTests
     [InlineData("Flexifuel",      "Ethanol",        "Ethanol",        "Etanol",     "ET")]
     [InlineData("Naturgas",       "Natural gas",    "Natural gas",    "Naturgas",   "CNG")]
     [InlineData("CNG",            "Natural gas",    "Natural gas",    "Naturgas",   "CNG")]
+    [InlineData("Gas",            "Natural gas",    "Natural gas",    "Naturgas",   "CNG")]
+    [InlineData("Fordonsgas",     "Natural gas",    "Natural gas",    "Naturgas",   "CNG")]
     [InlineData("LPG",            "LPG",            "LPG",            "Gasol",      "LPG")]
     [InlineData("Gasol",          "LPG",            "LPG",            "Gasol",      "LPG")]
     [InlineData("Propan",         "LPG",            "LPG",            "Gasol",      "LPG")]

@@ -14,7 +14,8 @@ namespace Buildi.Primitives.Vehicle;
 /// Recognises Swedish forms (<c>fyrhjulsdriven</c>, <c>framhjulsdrift</c>, <c>bakhjulsdrift</c>),
 /// part-time off-road notation (<c>4WD</c>, <c>4x4</c>), and common manufacturer marketing names
 /// (<c>4Motion</c>, <c>4Matic</c>, <c>quattro</c>, <c>xDrive</c>) — all of which are accepted as
-/// aliases for <see cref="Awd"/>.</para>
+/// aliases for <see cref="Awd"/>. <c>2WD</c>, <c>Tvåhjulsdrift</c> and <c>4x2</c> parse as
+/// <see cref="TwoWheelDrive"/>, since they don't say which axle is driven.</para>
 /// <para>Sources:</para>
 /// <list type="bullet">
 /// <item><description><see href="https://en.wikipedia.org/wiki/Drive_wheel">Wikipedia — Drive wheel</see></description></item>
@@ -42,17 +43,20 @@ public sealed class DrivetrainType : IEquatable<DrivetrainType>, IComparable<Dri
     /// <summary>Localized (Swedish) display name, e.g. <c>Fyrhjulsdrift</c>.</summary>
     public string LocalizedName { get; }
 
-    /// <summary>Number of driven axles: 1 for FWD/RWD, 2 for AWD.</summary>
+    /// <summary>Number of driven axles: 1 for FWD/RWD/2WD, 2 for AWD.</summary>
     public int DrivenAxleCount { get; }
 
     public static readonly DrivetrainType Awd = new("AWD", "All-wheel drive",   "Fyrhjulsdrift",     drivenAxleCount: 2, 0);
     public static readonly DrivetrainType Fwd = new("FWD", "Front-wheel drive", "Framhjulsdrift",    drivenAxleCount: 1, 1);
     public static readonly DrivetrainType Rwd = new("RWD", "Rear-wheel drive",  "Bakhjulsdrift",     drivenAxleCount: 1, 2);
 
+    /// <summary>Two-wheel drive where the driven axle is not stated, e.g. <c>2WD</c> or <c>4x2</c>.</summary>
+    public static readonly DrivetrainType TwoWheelDrive = new("2WD", "Two-wheel drive", "Tvåhjulsdrift", drivenAxleCount: 1, 3);
+
     /// <summary>All predefined drive types.</summary>
     public static IReadOnlyList<DrivetrainType> All { get; } =
     [
-        Awd, Fwd, Rwd
+        Awd, Fwd, Rwd, TwoWheelDrive
     ];
 
     private DrivetrainType(string value, string englishName, string localizedName, int drivenAxleCount, int order)
@@ -180,7 +184,6 @@ public sealed class DrivetrainType : IEquatable<DrivetrainType>, IComparable<Dri
         AddKey(d, Awd, "x-Drive");
         AddKey(d, Awd, "S-AWC");
         AddKey(d, Awd, "Symmetrical AWD");
-        AddKey(d, Awd, "Twincharger");
 
         AddKey(d, Fwd, "Front wheel drive");
         AddKey(d, Fwd, "Framhjulsdriven");
@@ -198,6 +201,13 @@ public sealed class DrivetrainType : IEquatable<DrivetrainType>, IComparable<Dri
         AddKey(d, Rwd, "Bakdrift");
         AddKey(d, Rwd, "2WD rear");
         AddKey(d, Rwd, "2WD-rear");
+
+        AddKey(d, TwoWheelDrive, "2-WD");
+        AddKey(d, TwoWheelDrive, "4x2");
+        AddKey(d, TwoWheelDrive, "4 x 2");
+        AddKey(d, TwoWheelDrive, "Two wheel drive");
+        AddKey(d, TwoWheelDrive, "Tvåhjulsdriven");
+        AddKey(d, TwoWheelDrive, "Tvåhjulsdrivet");
         AddKey(d, Rwd, "Rear drive");
 
         return d;

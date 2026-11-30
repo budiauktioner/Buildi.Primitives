@@ -9,18 +9,24 @@ namespace Buildi.Primitives.Product;
 /// An sRGB color (<c>färg</c>) with optional CSS-style English or Swedish name.
 /// </summary>
 /// <remarks>
-/// <para>A combination of colors such as <c>Svart/Vit</c> or <c>Svart och vit</c> parses as its first
-/// color when every part is a valid color. <c>Flerfärgad</c> (multicolored) and <c>Okänd</c> (unknown)
-/// are intentionally rejected because a <see cref="Color"/> is a single sRGB value.</para>
+/// <para>A combination of colors such as <c>Svart/Vit</c> or <c>Svart och vit</c> is rejected; parse it with
+/// <see cref="ColorCombination"/> to keep every color. <c>Flerfärgad</c> (multicolored) and <c>Okänd</c>
+/// (unknown) are rejected too, because a <see cref="Color"/> is a single sRGB value.</para>
+/// <para>A trailing finish such as <c>metallic</c>, <c>pärlemor</c> or <c>matt</c> is accepted and reported as
+/// <see cref="Finish"/>, so <c>Mörkgrå metallic</c> parses as dark grey. The vehicle color names
+/// <c>pärlvit</c>, <c>antracit</c> and <c>grafit</c> use the RAL Classic values for RAL 1013, 7016 and 7024.</para>
+/// <para><see cref="Format"/> and <see cref="ToString"/> return the Swedish name when
+/// <see cref="PrimitivesDefaults.UICulture"/> is Swedish, and the English name otherwise.</para>
 /// <para>Sources:</para>
 /// <list type="bullet">
 /// <item><description><see href="https://www.w3.org/TR/css-color-4/#named-colors">W3C — CSS Color Module — named colors</see></description></item>
 /// <item><description><see href="https://developer.mozilla.org/en-US/docs/Web/CSS/color_value">MDN — CSS color values</see></description></item>
+/// <item><description><see href="https://en.wikipedia.org/wiki/List_of_RAL_colours">Wikipedia — List of RAL colours</see> — pärlvit, antracit and grafit</description></item>
 /// </list>
 /// </remarks>
 public sealed class Color : IEquatable<Color>, IComparable<Color>
 {
-    public static PrimitiveTypeInfo TypeInfo { get; } = new("Color", "Färg", "🎨", ["https://www.w3.org/TR/css-color-4/#named-colors", "https://developer.mozilla.org/en-US/docs/Web/CSS/color_value"]);
+    public static PrimitiveTypeInfo TypeInfo { get; } = new("Color", "Färg", "🎨", ["https://www.w3.org/TR/css-color-4/#named-colors", "https://developer.mozilla.org/en-US/docs/Web/CSS/color_value", "https://en.wikipedia.org/wiki/List_of_RAL_colours"]);
 
     private static readonly Dictionary<string, (byte R, byte G, byte B, string English, string Swedish)> NamedLookup;
     private static readonly Dictionary<(byte R, byte G, byte B), (string English, string Swedish)> RgbToNames;
@@ -69,6 +75,11 @@ public sealed class Color : IEquatable<Color>, IComparable<Color>
             (0xFF, 0x63, 0x47, "tomato", "tomat"),
             (0xDD, 0xA0, 0xDD, "plum", "plommon"),
             (0x80, 0x00, 0x20, "burgundy", "vinröd"),
+            (0xEA, 0xE6, 0xCA, "pearl white", "pärlvit"),
+            (0x29, 0x31, 0x33, "anthracite", "antracit"),
+            (0x47, 0x4A, 0x51, "graphite", "grafit"),
+            (0xF7, 0xE7, 0xCE, "champagne", "champagne"),
+            (0xCD, 0x7F, 0x32, "bronze", "brons"),
         };
 
         var byName = new Dictionary<string, (byte, byte, byte, string, string)>(StringComparer.OrdinalIgnoreCase);
@@ -102,8 +113,8 @@ public sealed class Color : IEquatable<Color>, IComparable<Color>
         @"^\s*hsl\s*\(\s*(\d{1,3})\s*,\s*(\d{1,3})%\s*,\s*(\d{1,3})%\s*\)\s*$",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-    private static readonly Regex CombinationSeparator = new(
-        @"\s*/\s*|\s+(?:och|and)\s+",
+    private static readonly Regex FinishSuffix = new(
+        @"^(?<color>.+?)[\s-]+(?<finish>metallic|metallik|metallack|metall|pärlemor|pärlemo|pärleffekt|pearl|pearlescent|matt|matte|mattlack)$",
         RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static readonly Regex HexPattern = new(
@@ -143,13 +154,20 @@ public sealed class Color : IEquatable<Color>, IComparable<Color>
     /// </summary>
     public string? NameSwedish { get; }
 
-    private Color(byte r, byte g, byte b, string? nameEnglish, string? nameSwedish)
+    /// <summary>
+    /// Paint finish given after the color, e.g. <see cref="ColorFinish.Metallic"/> for <c>Mörkgrå metallic</c>;
+    /// <see cref="ColorFinish.Unknown"/> when none was given. The finish does not affect <see cref="Hex"/> or equality.
+    /// </summary>
+    public ColorFinish Finish { get; }
+
+    private Color(byte r, byte g, byte b, string? nameEnglish, string? nameSwedish, ColorFinish finish = ColorFinish.Unknown)
     {
         R = r;
         G = g;
         B = b;
         NameEnglish = nameEnglish;
         NameSwedish = nameSwedish;
+        Finish = finish;
     }
 
     public static bool TryParse(string? input, out Color? result)
@@ -202,22 +220,42 @@ public sealed class Color : IEquatable<Color>, IComparable<Color>
         if (TryParsePrefixed(s, out result))
             return true;
 
-        return TryParseFirstOfCombination(s, out result);
+        return TryParseWithFinish(s, out result);
     }
 
-    private static bool TryParseFirstOfCombination(string s, out Color? result)
+    private static bool TryParseWithFinish(string s, out Color? result)
     {
         result = null;
-        var parts = CombinationSeparator.Split(s);
-        if (parts.Length < 2) return false;
+        var match = FinishSuffix.Match(s);
+        if (!match.Success) return false;
 
-        foreach (var part in parts)
-        {
-            if (part.Length == 0 || !TryParse(part, out _)) return false;
-        }
+        var colorText = match.Groups["color"].Value;
+        if (FinishSuffix.IsMatch(colorText)) return false;
+        if (!TryParse(colorText, out var color) || color is null) return false;
 
-        return TryParse(parts[0], out result);
+        result = new Color(color.R, color.G, color.B, color.NameEnglish, color.NameSwedish,
+            ParseFinish(match.Groups["finish"].Value));
+        return true;
     }
+
+    private static ColorFinish ParseFinish(string finish) =>
+        finish.ToLowerInvariant() switch
+        {
+            "matt" or "matte" or "mattlack" => ColorFinish.Matte,
+            "pärlemor" or "pärlemo" or "pärleffekt" or "pearl" or "pearlescent" => ColorFinish.Pearl,
+            _ => ColorFinish.Metallic,
+        };
+
+    private string? DisplayName =>
+        PrimitivesDefaults.UseLocalizedDisplayNames ? NameSwedish : NameEnglish;
+
+    private string FinishSuffixText => Finish switch
+    {
+        ColorFinish.Metallic => " metallic",
+        ColorFinish.Pearl => PrimitivesDefaults.UseLocalizedDisplayNames ? " pärlemor" : " pearl",
+        ColorFinish.Matte => PrimitivesDefaults.UseLocalizedDisplayNames ? " matt" : " matte",
+        _ => "",
+    };
 
     public static Color Parse(string input)
     {
@@ -229,14 +267,15 @@ public sealed class Color : IEquatable<Color>, IComparable<Color>
     public static bool IsValid(string? input) => TryParse(input, out _);
 
     /// <summary>
-    /// Returns the English name when known, otherwise uppercase hex, e.g. <c>red</c> or <c>#1A2B3C</c>.
+    /// Returns the name in the current UI language when known, otherwise uppercase hex, e.g. <c>red</c>,
+    /// <c>röd</c> under a Swedish <see cref="PrimitivesDefaults.UICulture"/>, <c>dark grey metallic</c> or <c>#1A2B3C</c>.
     /// Returns <see langword="null"/> when the input is invalid or empty.
     /// When <paramref name="fallbackToTrimmedInputWhenInvalid"/> is <see langword="true"/>, returns the trimmed original input instead of <see langword="null"/> for non-empty invalid input.
     /// </summary>
     public static string? Format(string? input, bool fallbackToTrimmedInputWhenInvalid = false)
     {
         if (TryParse(input, out var c) && c is not null)
-            return c.NameEnglish ?? c.Hex;
+            return c.ToString();
         return fallbackToTrimmedInputWhenInvalid && !string.IsNullOrWhiteSpace(input) ? input.Trim() : null;
     }
 
@@ -261,8 +300,11 @@ public sealed class Color : IEquatable<Color>, IComparable<Color>
     /// <summary>Returns uppercase hex, e.g. <c>#FF0000</c>.</summary>
     public string ToNormalizedString() => Hex;
 
-    /// <summary>Returns the English name when known, otherwise uppercase hex, e.g. <c>blue</c> or <c>#102030</c>.</summary>
-    public override string ToString() => NameEnglish ?? Hex;
+    /// <summary>
+    /// Returns the name in the current UI language when known, followed by the finish, otherwise uppercase hex,
+    /// e.g. <c>blue</c>, <c>blå</c>, <c>mörkgrå metallic</c> or <c>#102030</c>.
+    /// </summary>
+    public override string ToString() => DisplayName is { } name ? name + FinishSuffixText : Hex;
 
     /// <summary>Masks the hex body for display, e.g. <c>#******</c>.</summary>
     public string ToMaskedString() => "#******";
@@ -379,7 +421,8 @@ public sealed class Color : IEquatable<Color>, IComparable<Color>
     /// Color modifier prefixes. Longer prefixes are listed first so that compound words like
     /// <c>ljusblå</c> match the full <c>ljus</c> prefix before falling through to the single-letter
     /// <c>l</c> abbreviation. The single-letter <c>m</c>/<c>l</c> forms are common in Swedish
-    /// auction/inventory feeds (e.g. <c>Mgrå</c>, <c>LGRÅ</c>, <c>Mblå</c>, <c>Lgrön</c>).
+    /// auction/inventory feeds (e.g. <c>Mgrå</c>, <c>LGRÅ</c>, <c>Mblå</c>, <c>Lgrön</c>), and the vehicle
+    /// register abbreviates <c>ljus</c> as <c>lj</c> (e.g. <c>Ljgrå</c>).
     /// </summary>
     private static readonly (string Prefix, string SvDisplay, string EnDisplay, double Factor)[] ColorModifiers =
     [
@@ -387,6 +430,7 @@ public sealed class Color : IEquatable<Color>, IComparable<Color>
         ("mörk", "mörk", "dark", -0.4),
         ("blek", "blek", "pale", 0.55),
         ("light", "ljus", "light", 0.4),
+        ("lj", "ljus", "light", 0.4),
         ("dark", "mörk", "dark", -0.4),
         ("pale", "blek", "pale", 0.55),
         ("l", "ljus", "light", 0.4),
@@ -494,4 +538,20 @@ public sealed class Color : IEquatable<Color>, IComparable<Color>
     public bool Equals(Color? other) => other is not null && R == other.R && G == other.G && B == other.B;
     public override bool Equals(object? obj) => obj is Color other && Equals(other);
     public override int GetHashCode() => HashCode.Combine(R, G, B);
+}
+
+/// <summary>Paint finish given after a <see cref="Color"/>, e.g. <c>metallic</c> in <c>Mörkgrå metallic</c>.</summary>
+public enum ColorFinish
+{
+    /// <summary>No finish was given.</summary>
+    Unknown = 0,
+
+    /// <summary>Metallic paint (<c>metallic</c>, <c>metallik</c>).</summary>
+    Metallic = 1,
+
+    /// <summary>Pearlescent paint (<c>pärlemor</c>, <c>pearl</c>).</summary>
+    Pearl = 2,
+
+    /// <summary>Matte paint (<c>matt</c>, <c>matte</c>).</summary>
+    Matte = 3,
 }

@@ -99,6 +99,10 @@ public static class MeasurementMaskingExtensions
     public static string ToMaskedString(this YearMonth yearMonth)
         => $"{new string('*', 4)}-{new string('*', 2)}";
 
+    /// <summary>Returns a masked calendar date, e.g. <c>2024-05-12</c> → <c>****-**-**</c>.</summary>
+    public static string ToMaskedString(this CalendarDate date)
+        => $"{new string('*', 4)}-{new string('*', 2)}-{new string('*', 2)}";
+
     /// <summary>Returns a masked sound level, e.g. <c>69 dB(A)</c> → <c>*** dB(A)</c>.</summary>
     public static string ToMaskedString(this SoundLevel sl)
     {

@@ -204,4 +204,19 @@ public class CountTests
     [InlineData("+ förare")]
     public void IsValid_ReturnsFalse_ForQuantityWordsAndUnknownSuffixes(string input) =>
         Assert.False(Count.IsValid(input));
+
+    [Theory]
+    [InlineData("5 platser", 5)]
+    [InlineData("1 plats", 1)]
+    [InlineData("7 sittplatser", 7)]
+    [InlineData("5 Seats", 5)]
+    [InlineData("2seats", 2)]
+    public void TryParse_AcceptsSeatCounts(string input, int expected) =>
+        Assert.Equal(expected, Count.Parse(input).Value);
+
+    [Theory]
+    [InlineData("platser")]
+    [InlineData("5 platserna")]
+    public void IsValid_ReturnsFalse_ForSeatWordsWithoutCount(string input) =>
+        Assert.False(Count.IsValid(input));
 }

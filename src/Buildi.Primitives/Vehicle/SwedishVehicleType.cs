@@ -8,7 +8,9 @@ namespace Buildi.Primitives.Vehicle;
 /// </summary>
 /// <remarks>
 /// <para>Also accepts the vehicle register's long codes, e.g. <c>TR</c>, <c>MOPED</c>,
-/// <c>MRED</c>, <c>TGHJUL</c>, <c>TGSK</c>, <c>TGSNÖ</c> and <c>TGV</c>.</para>
+/// <c>MRED</c>, <c>TGHJUL</c>, <c>TGSK</c>, <c>TGSNÖ</c>, <c>TGSL</c> and <c>TGV</c>.</para>
+/// <para>The register's bare <c>MOPED</c> code does not say which class the moped is, so it parses as
+/// <see cref="Moped"/>. <c>EU-moped</c> is the common Swedish name for a class I moped.</para>
 /// <para>Sources:</para>
 /// <list type="bullet">
 /// <item><description><see href="https://www.transportstyrelsen.se/">Transportstyrelsen</see> — fordonsklassificering</description></item>
@@ -38,7 +40,7 @@ public sealed class SwedishVehicleType : IEquatable<SwedishVehicleType>
     public static readonly SwedishVehicleType Bus = new("BU", "Bus", "Buss");
     public static readonly SwedishVehicleType Motorcycle = new("MC", "Motorcycle", "Motorcykel");
     public static readonly SwedishVehicleType MopedClassI = new("MR", "Moped class I", "Moped klass I");
-    public static readonly SwedishVehicleType MopedClassII = new("EU-M", "Moped class II", "EU-moped");
+    public static readonly SwedishVehicleType MopedClassII = new("EU-M", "Moped class II", "Moped klass II");
     public static readonly SwedishVehicleType Trailer = new("SL", "Trailer", "Släpvagn");
     public static readonly SwedishVehicleType SemiTrailer = new("SA", "Semi-trailer", "Påhängsvagn");
     public static readonly SwedishVehicleType Caravan = new("HV", "Caravan", "Husvagn");
@@ -52,6 +54,8 @@ public sealed class SwedishVehicleType : IEquatable<SwedishVehicleType>
     public static readonly SwedishVehicleType LightTruck = new("LL", "Light truck", "Lätt lastbil");
     public static readonly SwedishVehicleType Tractor = new("TR", "Tractor", "Traktor");
     public static readonly SwedishVehicleType PowerVehicle = new("MRED", "Power vehicle", "Motorredskap");
+    public static readonly SwedishVehicleType TerrainTrailer = new("TGSL", "Terrain trailer", "Terrängsläp");
+    public static readonly SwedishVehicleType Moped = new("MOPED", "Moped", "Moped");
 
     /// <summary>All predefined vehicle types.</summary>
     public static IReadOnlyList<SwedishVehicleType> All { get; } =
@@ -59,7 +63,7 @@ public sealed class SwedishVehicleType : IEquatable<SwedishVehicleType>
         PassengerCar, Truck, Bus, Motorcycle, MopedClassI, MopedClassII,
         Trailer, SemiTrailer, Caravan, Motorhome, AllTerrainVehicle,
         Snowmobile, Atv, ATractor, PowerVehicleI, PowerVehicleII, LightTruck,
-        Tractor, PowerVehicle
+        Tractor, PowerVehicle, TerrainTrailer, Moped
     ];
 
     private SwedishVehicleType(string value, string englishName, string localizedName)
@@ -175,9 +179,10 @@ public sealed class SwedishVehicleType : IEquatable<SwedishVehicleType>
         AddKey(d, MopedClassI, "Moped I");
         AddKey(d, MopedClassI, "Moped 1");
         AddKey(d, MopedClassI, "EU-moped klass I");
+        AddKey(d, MopedClassI, "EU-moped");
+        AddKey(d, MopedClassI, "EU moped");
 
         AddKey(d, MopedClassII, "EUM");
-        AddKey(d, MopedClassII, "EU moped");
         AddKey(d, MopedClassII, "Moped klass II");
         AddKey(d, MopedClassII, "Moped klass 2");
         AddKey(d, MopedClassII, "Moped II");
@@ -212,13 +217,12 @@ public sealed class SwedishVehicleType : IEquatable<SwedishVehicleType>
 
         AddKey(d, LightTruck, "Skåpbil");
 
-        // Only class I mopeds are registered, so the register's bare MOPED code is class I.
-        AddKey(d, MopedClassI, "MOPED");
         AddKey(d, Atv, "TGHJUL");
         AddKey(d, Snowmobile, "TGSK");
         AddKey(d, Snowmobile, "TGSNÖ");
         AddKey(d, AllTerrainVehicle, "TGV");
         AddKey(d, Tractor, "Traktor");
+        AddKey(d, TerrainTrailer, "Terrängsläpvagn");
 
         return d;
     }

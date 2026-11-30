@@ -72,12 +72,13 @@ public static class VehicleMaskingExtensions
 
     /// <summary>
     /// Returns a masked wheel rim dimension with flange and hump codes visible,
-    /// e.g. <c>18 x 7 J</c> → <c>** x * J</c>, <c>16 x 6.5 J ET51</c> → <c>** x *** J ET**</c>.
+    /// e.g. <c>18 x 7 J</c> → <c>** x * J</c>, <c>16 x 6.5 J ET51</c> → <c>** x *** J ET**</c>, <c>R17</c> → <c>R**</c>.
     /// </summary>
     public static string ToMaskedString(this WheelRimDimension dim)
     {
         var d = new string(MaskChar, dim.DiameterInches.ToString(System.Globalization.CultureInfo.InvariantCulture).Length);
-        var w = new string(MaskChar, dim.WidthInches.ToString(System.Globalization.CultureInfo.InvariantCulture).Length);
+        if (dim.WidthInches is not { } width) return $"R{d}";
+        var w = new string(MaskChar, width.ToString(System.Globalization.CultureInfo.InvariantCulture).Length);
         var masked = dim.FlangeType.Length > 0 ? $"{d} x {w} {dim.FlangeType}" : $"{d} x {w}";
         if (dim.HumpCode is not null) masked += $" {dim.HumpCode}";
         if (dim.OffsetMm is { } offset)
@@ -216,4 +217,34 @@ public static class VehicleMaskingExtensions
     /// </summary>
     public static string ToMaskedString(this DrivetrainType driveType) =>
         new(MaskChar, driveType.Value.Length);
+
+    /// <summary>
+    /// Returns a masked fuel combination, one masked code per fuel, e.g. <c>BE/ET</c> → <c>**/**</c>.
+    /// </summary>
+    public static string ToMaskedString(this FuelCombination fuels) =>
+        string.Join('/', fuels.Fuels.Select(f => new string(MaskChar, f.Code.Length)));
+
+    /// <summary>
+    /// Returns a masked axle configuration keeping the separators, e.g. <c>6x4</c> → <c>*x*</c>, <c>6x2*4</c> → <c>*x***</c>.
+    /// </summary>
+    public static string ToMaskedString(this AxleConfiguration axles) =>
+        new(axles.Value.Select(c => char.IsAsciiDigit(c) ? MaskChar : c).ToArray());
+
+    /// <summary>
+    /// Returns a masked chassis number showing only the first two characters, e.g. <c>AB12345</c> → <c>AB*****</c>.
+    /// </summary>
+    public static string ToMaskedString(this ChassisNumber chassis) =>
+        chassis.Value[..2] + new string(MaskChar, chassis.Value.Length - 2);
+
+    /// <summary>
+    /// Returns a masked inspection outcome, e.g. <c>GODK</c> → <c>****</c>.
+    /// </summary>
+    public static string ToMaskedString(this SwedishInspectionOutcome outcome) =>
+        new(MaskChar, outcome.Code.Length);
+
+    /// <summary>
+    /// Returns a masked vehicle make keeping spaces and hyphens, e.g. <c>Mercedes-Benz</c> → <c>********-****</c>.
+    /// </summary>
+    public static string ToMaskedString(this VehicleMake make) =>
+        new(make.Value.Select(c => c is ' ' or '-' ? c : MaskChar).ToArray());
 }

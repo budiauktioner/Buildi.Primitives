@@ -244,4 +244,48 @@ public class EuroEmissionClassTests
     [InlineData("66")]
     public void IsValid_ReturnsFalse_ForOutOfRangeBareNumber(string input) =>
         Assert.False(EuroEmissionClass.IsValid(input));
+
+    [Theory]
+    [InlineData("Euro 6d", "Euro 6d")]
+    [InlineData("EURO6D-TEMP", "Euro 6d-temp")]
+    [InlineData("EU5", "Euro 5")]
+    [InlineData("Euro VI", "Euro 6")]
+    [InlineData("5b", "Euro 5b")]
+    public void TryParse_Strict_AcceptsEuroNotation(string input, string expected)
+    {
+        Assert.True(EuroEmissionClass.TryParse(input, strict: true, out var result));
+        Assert.Equal(expected, result!.EuroClass);
+        Assert.True(EuroEmissionClass.IsValid(input, strict: true));
+    }
+
+    [Theory]
+    [InlineData("2005")]
+    [InlineData("2005PM")]
+    [InlineData("2008")]
+    [InlineData("2008PM")]
+    [InlineData("EEV")]
+    [InlineData("El")]
+    [InlineData("Elbil")]
+    [InlineData("Miljöklass 2005")]
+    [InlineData("Miljöklass El")]
+    [InlineData("MK2005")]
+    [InlineData(null)]
+    [InlineData(" ")]
+    public void TryParse_Strict_RejectsMiljoklassWording(string? input)
+    {
+        Assert.False(EuroEmissionClass.TryParse(input, strict: true, out var result));
+        Assert.Null(result);
+        Assert.False(EuroEmissionClass.IsValid(input, strict: true));
+    }
+
+    [Theory]
+    [InlineData("2008")]
+    [InlineData("EEV")]
+    [InlineData("El")]
+    [InlineData("Miljöklass 2005")]
+    public void TryParse_DefaultsToLenient(string input)
+    {
+        Assert.True(EuroEmissionClass.IsValid(input));
+        Assert.True(EuroEmissionClass.IsValid(input, strict: false));
+    }
 }
