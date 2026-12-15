@@ -4015,7 +4015,7 @@ PersonGivenName.Normalize("anna");            // "Anna"
 
 A person's family name (*efternamn*) as defined by Swedish naming law. The family name is the surname a person bears, which may be acquired by birth, marriage, or application. When all letters share the same case, normalization auto-capitalizes; mixed case is preserved.
 
-A single name token. When all characters are the same case, normalization auto-capitalizes (e.g., `andersson` → `Andersson`); mixed-case input is preserved (e.g., `McDonald` stays as-is). Validated for minimum length of 1 character after trimming.
+A single name token. When all characters are the same case, normalization auto-capitalizes (e.g., `andersson` → `Andersson`); mixed-case input is preserved (e.g., `McDonald` stays as-is). Validated for minimum length of 1 character after trimming. Letter runs may be joined by an apostrophe, a space, a hyphen or a colon; the colon covers the Swedish abbreviations `S:t` (*Sankt*) and `S:a` (*Sankta*) and must have a letter directly on both sides, so `S':t` and `S:-t` are rejected. Given names follow the same rule. `PersonFullName.Parse` treats only the last word as the family name, so use `PersonFullName.Create` to keep a multi-word family name such as `S:t Exempel` together.
 
 Tests: [PersonFamilyNameTests.cs](test/Buildi.Primitives.Tests/Person/PersonFamilyNameTests.cs)
 
@@ -4032,6 +4032,9 @@ PersonFamilyName.IsValid("Andersson");         // true
 PersonFamilyName.IsValid("Al-Rashid");         // true
 PersonFamilyName.IsValid("Ek");               // true (two-letter names like the Swedish surname Ek)
 PersonFamilyName.IsValid("Null");             // true (real surname, not confused with null)
+PersonFamilyName.IsValid("S:t Exempel");       // true (S:t = Sankt)
+PersonFamilyName.IsValid("S: Exempel");        // false (a colon needs a letter on both sides)
+PersonFamilyName.Normalize("S:T EXEMPEL");     // "S:t Exempel"
 PersonFamilyName.Format("ANDERSSON");          // "Andersson"
 PersonFamilyName.Format("nguyễn");            // "Nguyễn"
 PersonFamilyName.Normalize("andersson");       // "Andersson"

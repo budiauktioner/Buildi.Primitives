@@ -72,6 +72,8 @@ public class PersonGivenNameTests
     [InlineData("Prof Anna", "Anna")]
     [InlineData("Prof. Anna", "Anna")]
     [InlineData("Miss Anna", "Anna")]
+    [InlineData("Anna S:t Maria", "Anna S:t Maria")]
+    [InlineData("ANNA S:T MARIA", "Anna S:t Maria")]
     public void TryParse_ValidInput_Succeeds(string input, string expected)
     {
         Assert.True(PersonGivenName.TryParse(input, out var result));
@@ -83,6 +85,9 @@ public class PersonGivenNameTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("123")]
+    [InlineData("Anna S: Maria")]
+    [InlineData("Anna :t Maria")]
+    [InlineData("Anna S':t Maria")]
     public void TryParse_InvalidInput_Fails(string? input)
     {
         Assert.False(PersonGivenName.TryParse(input, out var result));
