@@ -36,6 +36,15 @@ public class PersonFamilyNameTests
     [InlineData("L\u2019Obry", "L'Obry")]
     [InlineData("O\u2018Brien", "O'Brien")]
     [InlineData("Ekstr\u00F6m - Lindqvist", "Ekström-Lindqvist")]
+    [InlineData("S:t Exempel", "S:t Exempel")]
+    [InlineData("S:T Exempel", "S:T Exempel")]
+    [InlineData("S:T EXEMPEL", "S:t Exempel")]
+    [InlineData("s:t exempel", "S:t Exempel")]
+    [InlineData("S:a Provberg", "S:a Provberg")]
+    [InlineData("Exempel-S:t Testsson", "Exempel-S:t Testsson")]
+    [InlineData("  S:t Exempel  ", "S:t Exempel")]
+    [InlineData("O'Exempel S:t Testsson", "O'Exempel S:t Testsson")]
+    [InlineData("'t Exempel", "'t Exempel")]
     public void TryParse_ValidInput_Succeeds(string input, string expected)
     {
         Assert.True(PersonFamilyName.TryParse(input, out var result));
@@ -47,6 +56,18 @@ public class PersonFamilyNameTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("123")]
+    [InlineData(":")]
+    [InlineData("S:")]
+    [InlineData(":t Exempel")]
+    [InlineData("S: t Exempel")]
+    [InlineData("S :t Exempel")]
+    [InlineData("S::t Exempel")]
+    [InlineData("Exempel-:t Testsson")]
+    [InlineData("S':t Exempel")]
+    [InlineData("Exempel':t")]
+    [InlineData("'':t Exempel")]
+    [InlineData("S:'t Exempel")]
+    [InlineData("S:-t Exempel")]
     public void TryParse_InvalidInput_Fails(string? input)
     {
         Assert.False(PersonFamilyName.TryParse(input, out var result));
@@ -123,6 +144,17 @@ public class PersonFamilyNameTests
     [InlineData("özdemir", "Özdemir")]
     [InlineData("null", "Null")]
     [InlineData("ek", "Ek")]
+    [InlineData("S:t Exempel", "S:t Exempel")]
+    [InlineData("S:T Exempel", "S:T Exempel")]
+    [InlineData("S:T EXEMPEL", "S:t Exempel")]
+    [InlineData("s:t exempel", "S:t Exempel")]
+    [InlineData("S:a Provberg", "S:a Provberg")]
+    [InlineData("Exempel-S:t Testsson", "Exempel-S:t Testsson")]
+    [InlineData(":", null)]
+    [InlineData("S:", null)]
+    [InlineData(":t Exempel", null)]
+    [InlineData("S: t Exempel", null)]
+    [InlineData("S::t Exempel", null)]
     [InlineData("", null)]
     [InlineData(null, null)]
     public void Normalize_ReturnsExpected(string? input, string? expected)

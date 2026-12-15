@@ -12,8 +12,11 @@ internal static class PersonNameNormalization
     // not officially valid full names in most jurisdictions, but they appear in
     // real-world data from Skatteverket, BankID and other identity providers.
     // Normalization must preserve them rather than discard the name.
+    // A colon is only allowed directly between two letters, as in the Swedish
+    // abbreviations "S:t" (Sankt) and "S:a" (Sankta). The lookbehind is needed
+    // because the leading run may end with an apostrophe.
     internal static readonly Regex SinglePartPattern = new(
-        @"^(?:[\p{L}\p{M}]+|['\p{L}\p{M}]{2,}|[\p{Lo}])(?:['\p{Zs}-][\p{L}\p{M}]+)*$",
+        @"^(?:[\p{L}\p{M}]+|['\p{L}\p{M}]{2,}|[\p{Lo}])(?:(?:['\p{Zs}-]|(?<=[\p{L}\p{M}]):)[\p{L}\p{M}]+)*$",
         RegexOptions.Compiled);
 
     internal static readonly Regex FullNamePattern = new(

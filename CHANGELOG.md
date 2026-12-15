@@ -4,6 +4,21 @@ What is new in each version of `Buildi.Primitives`. Breaking changes are describ
 with migration steps, in [BREAKING_CHANGES.md](BREAKING_CHANGES.md). Versions before 0.25.0 are
 listed in the [GitHub releases](https://github.com/budiauktioner/Buildi.Primitives/releases).
 
+## [0.27.0] - 2026-12-15
+
+Accepts the Swedish name abbreviations `S:t` and `S:a` reported in
+[issue #20](https://github.com/budiauktioner/Buildi.Primitives/issues/20). The TypeScript port
+tracks this release as `@budiauktioner/buildi-primitives` 0.8.0.
+
+### Fixed
+
+- `PersonFamilyName` and `PersonGivenName` accept a colon directly between two letters, as in
+  the Swedish abbreviations `S:t` (*Sankt*) and `S:a` (*Sankta*), e.g. `S:t Exempel` or
+  `Anna S:t Maria`. All-caps input normalizes to `S:t Exempel`; mixed case such as
+  `S:T Exempel` is kept. A colon at the start or end of a name part, next to whitespace, an
+  apostrophe or a hyphen, or doubled is still rejected
+  ([issue #20](https://github.com/budiauktioner/Buildi.Primitives/issues/20)).
+
 ## [0.26.0] - 2026-11-30
 
 Accepts the vehicle and colour wording reported in

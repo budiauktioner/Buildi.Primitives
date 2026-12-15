@@ -64,6 +64,23 @@ public class PersonFullNameTests
     }
 
     [Fact]
+    public void TryParse_MultiWordFamilyName_IsSplitAtLastSpace()
+    {
+        Assert.True(PersonFullName.TryParse("Anna S:t Exempel", out var full));
+        Assert.Equal("Anna S:t", full!.GivenName.Value);
+        Assert.Equal("Exempel", full.FamilyName.Value);
+    }
+
+    [Fact]
+    public void Create_KeepsMultiWordFamilyName()
+    {
+        var full = PersonFullName.Create(PersonGivenName.Parse("Anna"), PersonFamilyName.Parse("S:t Exempel"));
+        Assert.Equal("Anna", full.GivenName.Value);
+        Assert.Equal("S:t Exempel", full.FamilyName.Value);
+        Assert.Equal("Anna S:t Exempel", full.Value);
+    }
+
+    [Fact]
     public void TryParse_TwoTokens_SingleGivenName()
     {
         Assert.True(PersonFullName.TryParse("Anna Andersson", out var full));
